@@ -3,8 +3,9 @@
 Wazuh 5.0 replaced most of what the 4.x version of this project relied on. This document lists
 what changed for each component, why, and how to move an existing 4.x installation over.
 
-The 4.x version of this project is kept on the [`wazuh-4.x`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-4.x) branch. Use it
-for managers that stay on Wazuh 4.x; nothing in the current version installs there.
+The 5.x version of this project lives on the [`wazuh-5.0`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-5.0) branch. The 4.x
+version stays on `main`, copied to the [`wazuh-4.x`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-4.x) branch. Use that one for
+managers that stay on Wazuh 4.x; nothing in the 5.x version installs there.
 
 Sources: the Wazuh v5.0.0 source (`src/wazuh_modules/sca/sca_impl/`, `framework/scripts/agent_groups.py`,
 `docs/guide/migration/rules-4x-to-5x.md`), the stock 5.0 SCA policies in `ruleset/sca/`, and the

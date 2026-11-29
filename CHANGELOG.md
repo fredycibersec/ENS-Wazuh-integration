@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased — Wazuh 5.x]
+## [Unreleased — Wazuh 5.x] (branch `wazuh-5.0`)
 
-Port to Wazuh 5.x. Nothing in this version installs on Wazuh 4.x; the 4.x version is kept on
-the `wazuh-4.x` branch. Full rationale and upgrade
-steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
+Port to Wazuh 5.x, kept on the `wazuh-5.0` branch, independent of `main`. Nothing in this
+version installs on Wazuh 4.x; the 4.x version stays on `main` and its copy `wazuh-4.x`. Full
+rationale and upgrade steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
 
 ### Changed
 - SCA policies use the 5.x format: `name` instead of `title`; ENS control, level and
@@ -72,6 +72,9 @@ steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
 - `docs/MIGRATION_5x.md`, `docs/detection_rules_5x.md`, `dashboards/README.md`.
 
 ### Documentation
+- Every new 5.x file (Sigma rules, `tools/deploy_rules.py`, `dashboards/build_dashboards.py`,
+  the agent helper scripts) carries the `SPDX-License-Identifier: GPL-2.0-or-later` header added
+  to `main` (see Licensing under [4.x]).
 - README states at the top that this branch needs Wazuh 5.x and doesn't install on 4.x.
 - README: new "Breaking changes from 4.x" section. A table lists what stops working after the
   upgrade (manager paths, policy distribution through agent groups instead of `ossec.conf`, ENS
@@ -85,9 +88,9 @@ steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
   It lists three ways to keep coverage complete: assign the group at enrollment, re-run
   `install.sh --groups` from cron or configuration management, or add agents by hand.
 - README: the group details that were in installation step 1 moved to that section.
-- README, `docs/MIGRATION_5x.md` and `install.sh` send 4.x users to the `wazuh-4.x` branch
-  instead of `main` (which carries the 5.x version once this is merged) or 4.x releases (none
-  were ever published). The installation example clones the default branch.
+- README, `docs/MIGRATION_5x.md` and `install.sh` send 4.x users to the `wazuh-4.x` branch (a
+  copy of `main`) instead of 4.x releases, which were never published. The 5.x version lives on
+  the `wazuh-5.0` branch, and the installation example clones it.
 
 ### Verified on a live 5.0.0 deployment (2026-11-25/26)
 - Rule deployment through the content manager and both detectors: findings match source events.
@@ -105,7 +108,7 @@ steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
 
 ## [4.x] (branch `wazuh-4.x`)
 
-Last version for Wazuh 4.x, kept on the `wazuh-4.x` branch (commit `54442fa`). Not developed further.
+Version for Wazuh 4.x, on `main` and its copy `wazuh-4.x`.
 
 ### Added
 - Licensing: `LICENSE` keeps the project notice (copyright, contact, "version 2 or any later

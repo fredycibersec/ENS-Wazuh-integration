@@ -58,8 +58,9 @@ There is no sync tool any more: on Wazuh 5.x the agent writes every SCA check re
 - **Wazuh 5.x** (manager in `/var/wazuh-manager`, rules in the Indexer content manager). Built
   against the v5.0.0 SCA module and the live `wazuh-states-sca` index schema.
 - **Agents**: Linux (Debian/Ubuntu/RHEL family) and Windows 10/11/Server 2016+, version 5.x.
-- **Wazuh 4.x**: use the [`wazuh-4.x`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-4.x) branch, which keeps the last 4.x
-  version of this project. Nothing in this version installs on 4.x.
+- **Wazuh 4.x**: use the [`wazuh-4.x`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-4.x) branch (a copy of `main`, which
+  stays on 4.x). Nothing in this version installs on 4.x.
+- The 5.x version lives on the [`wazuh-5.0`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-5.0) branch, independent of `main`.
 
 Upgrading from the 4.x version of this project: read [Breaking changes from 4.x](#breaking-changes-from-4x)
 below, then [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md) for the details and upgrade steps.
@@ -182,7 +183,7 @@ GET wazuh-findings-v5-*/_search?q=wazuh.rule.tags:ens.*
 ### 1. SCA policies (manager)
 
 ```bash
-git clone https://github.com/fredycibersec/ENS-Wazuh-integration.git
+git clone -b wazuh-5.0 https://github.com/fredycibersec/ENS-Wazuh-integration.git
 cd ENS-Wazuh-integration
 sudo ./install.sh --dry-run          # preview
 sudo ./install.sh --linux-agents 001,002 --windows-agents 010
