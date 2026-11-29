@@ -9,6 +9,14 @@ Community integration of the **Spanish National Security Framework (Esquema Naci
 > [!NOTE]
 > This is a community project maintained by a [Wazuh Ambassador](https://wazuh.com/community/ambassador-program/). It is not officially supported by Wazuh, Inc.
 
+> [!IMPORTANT]
+> **This version requires Wazuh 5.x and does not work on 4.x.** Wazuh 5.0 moved the manager,
+> replaced XML rules with Sigma rules and removed the `/sca` API, so policies, rules, dashboards
+> and the installer were all rewritten. SCA policies now reach agents through the agent groups
+> `ens-linux` and `ens-windows` instead of `ossec.conf`. For Wazuh 4.x, use the
+> [`wazuh-4.x`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-4.x) branch. If you run the 4.x version, read
+> [Breaking changes from 4.x](#breaking-changes-from-4x) before upgrading.
+
 ---
 <p align="center">
   <img width="900" alt="ENS Dashboard" src="https://github.com/user-attachments/assets/6a98315f-da6b-4e54-a4aa-c07e9fd6672b" />
@@ -50,9 +58,83 @@ There is no sync tool any more: on Wazuh 5.x the agent writes every SCA check re
 - **Wazuh 5.x** (manager in `/var/wazuh-manager`, rules in the Indexer content manager). Built
   against the v5.0.0 SCA module and the live `wazuh-states-sca` index schema.
 - **Agents**: Linux (Debian/Ubuntu/RHEL family) and Windows 10/11/Server 2016+, version 5.x.
-- **Wazuh 4.x**: use the `main` branch / 4.x releases. Nothing on this branch installs on 4.x.
+- **Wazuh 4.x**: use the [`wazuh-4.x`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-4.x) branch, which keeps the last 4.x
+  version of this project. Nothing in this version installs on 4.x.
 
-Upgrading from the 4.x version of this project: read [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
+Upgrading from the 4.x version of this project: read [Breaking changes from 4.x](#breaking-changes-from-4x)
+below, then [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md) for the details and upgrade steps.
+
+---
+
+## Breaking changes from 4.x
+
+Nothing from a 4.x installation carries over by itself. Each row is something that worked on
+4.x and stops working, or works differently, after the upgrade.
+
+| What | 4.x | 5.x | What you have to do |
+|---|---|---|---|
+| Manager paths | `/var/ossec`, `ossec.conf` | `/var/wazuh-manager`, `wazuh-manager.conf`; group directories in `/etc/wazuh-manager/shared/` (builds from late Oct 2026) or `/var/wazuh-manager/etc/shared/` (earlier 5.0 builds) | Nothing: `install.sh` detects the directory. Set `WAZUH_CONF_DIR` to override |
+| How policies reach agents | `<policy>` lines in the manager's `ossec.conf`, files in `ruleset/sca/` | Agent groups `ens-linux` and `ens-windows`, each with the policy and its own `agent.conf` (see [Agent groups](#agent-groups)) | Add agents to the groups. **An agent that isn't in a group gets no ENS policy** |
+| ENS tags on results | `compliance.ens`, `compliance.ens_nivel` | `check.references`: `ens:<control>`, `ens-level:<level>`; the 5.x agent drops unknown `compliance` keys | Rewrite saved searches, alerts and reports that filter on `compliance.ens*` (see [How ENS data is stored](#how-ens-data-is-stored-on-wazuh-5x)) |
+| SCA results | Alerts plus the `/sca` API, copied by the sync tool into `ens-sca-checks` | Written by the agent to `wazuh-states-sca` | Remove the sync cron job, its log and the `ens-sca-checks` index |
+| Detection rules | `etc/rules/ens_detection_rules.xml` (`analysisd`) | Sigma rules in the Indexer content manager; matches go to `wazuh-findings-v5-*` | Delete the XML file and deploy with `tools/deploy_rules.py`. Rule IDs are now rule names |
+| Dashboards | `ens-*` saved objects on `wazuh-alerts-*` and `ens-sca-checks` | Two new bundles on `wazuh-states-sca*` and `wazuh-findings-v5-*` | Delete the old saved objects and import `dashboards/*_5x.ndjson` |
+| Command checks | Ran from the local policy | Skipped in group-pushed policies unless the agent sets `sca.remote_commands=1`; they show `Not applicable` | Run `tools/agent_enable_sca_commands.sh` / `.ps1` on the agents where you allow it |
+| Windows agentless mode | `sca/ens_windows_remote.yml` + `tools/collect_registry.py` over WinRM | Removed: Windows agents get the policy through `ens-windows` | Install a 5.x agent on Windows hosts |
+| Removed tools | `deploy_sca_agents.sh`, `tools/sync_sca_to_opensearch.py`, `install_sync.sh`, `uninstall_sync.sh`, `tests/diagnose_sca.sh` | `install.sh --linux-agents / --windows-agents / --groups` | Update scripts and cron jobs that called them |
+| Checks | 31101 (Defender) | Merged into 31100. Other IDs are unchanged, but checks whose meaning changed were renamed | Results line up by ID; review anything that matched on check names |
+
+---
+
+## Agent groups
+
+On 5.x the ENS policies are distributed through Wazuh agent groups, so which agents are
+evaluated is decided by group membership, not by the manager configuration.
+
+| Group | Contents | Applies to |
+|---|---|---|
+| `ens-linux` | `ens_linux.yml` and an `agent.conf` with `<agent_config os="Linux">` | Linux agents |
+| `ens-windows` | `ens_windows.yml` and an `agent.conf` with `<agent_config os="Windows">` | Windows agents |
+
+Both `agent.conf` files enable SCA with `scan_on_start` and a 12h interval
+(`ENS_SCA_INTERVAL`). The group names can be changed with `ENS_GROUP_LINUX` and
+`ENS_GROUP_WINDOWS`; pass the same values to `uninstall.sh`.
+
+How the groups behave:
+
+- **Additive.** Adding an agent to an ENS group keeps its other groups, so the ENS policy runs
+  next to whatever your existing groups configure.
+- **Self-contained.** `install.sh` only writes inside the two ENS group directories. It never
+  edits another group's files, and it refuses to overwrite an ENS group `agent.conf` it didn't
+  write unless you pass `--force` (the old file is backed up to
+  `<config dir>/ens-install-backups/`, outside the group directory, because every file in a group
+  directory is pushed to the group's agents).
+- **No restart.** The manager pushes group files on its own; agents pick them up on the next
+  sync (about a minute).
+- **Placed by OS.** `--groups g1,g2` takes every current member of existing groups and puts it
+  in `ens-linux` or `ens-windows` according to the OS the manager recorded (`os_type`, falling
+  back to `os_platform`). macOS agents and agents that never connected are skipped, because no
+  ENS policy covers macOS yet and an agent without an OS can't be placed.
+- **Membership is a snapshot.** `--groups` and the agent-ID options only add the agents that
+  exist when the installer runs. An agent enrolled later, or one that was offline and never
+  reported its OS, gets no ENS policy until it is added.
+
+To keep coverage complete as agents are enrolled, do one of these:
+
+- Assign the group at enrollment, for example `WAZUH_AGENT_GROUP="default,ens-linux"` (or
+  `default,ens-windows`) in the agent installer or your deployment tool. The groups must
+  already exist, so run `install.sh` first.
+- Re-run the same `install.sh --groups ...` command from cron or from your configuration
+  management. Every step is idempotent and agents already in a group are skipped.
+- Add a single agent by hand:
+  `sudo /var/wazuh-manager/bin/agent_groups -a -i <agent_id> -g ens-linux -q`
+
+To find agents that are still outside the groups, compare the agent list
+(`agent_groups -l`) with the agents that have ENS results in `wazuh-states-sca` (query under
+[Verifying](#verifying)).
+
+`sudo ./uninstall.sh` removes the ENS files from both groups; `--remove-groups` also deletes the
+groups, but only if they hold nothing else. Agents keep their other groups.
 
 ---
 
@@ -100,41 +182,30 @@ GET wazuh-findings-v5-*/_search?q=wazuh.rule.tags:ens.*
 ### 1. SCA policies (manager)
 
 ```bash
-git clone -b wazuh-5.0-migration https://github.com/fredycibersec/ENS-Wazuh-integration.git
+git clone https://github.com/fredycibersec/ENS-Wazuh-integration.git
 cd ENS-Wazuh-integration
 sudo ./install.sh --dry-run          # preview
 sudo ./install.sh --linux-agents 001,002 --windows-agents 010
 sudo ./install.sh --groups servers,proxmox   # every member of these groups, placed by OS
 ```
 
-`--groups` takes existing Wazuh groups and adds each current member to `ens-linux` or
-`ens-windows` according to the OS recorded by the manager. It skips macOS agents and agents that
-have not reported their OS yet. The OS family comes from `os_type`, falling back to
-`os_platform` (some 5.0 Windows agents leave `os_platform` empty). It reads membership from the manager's agent database
-(`queue/db/global.db`, read-only) and never touches the source groups' own files, so a group
-`agent.conf` managed by other tooling (Ansible, etc.) stays intact. It is a snapshot: agents
-that join those groups later are not added until you run the same command again. Every step is
-idempotent, so a cron job or your config-management run can repeat it safely.
-
 The installer registers the `ens-linux` and `ens-windows` groups with the manager's
-`agent_groups` tool, copies the policy into each group's directory, and writes a dedicated `agent.conf` per
-group. The group directories are where the manager reads them: `/etc/wazuh-manager/shared/` on
+`agent_groups` tool, copies the policy into each group's directory, writes a dedicated
+`agent.conf` per group, and adds the agents you name. How the groups work, and how to keep
+newly enrolled agents in them, is described under [Agent groups](#agent-groups).
+
+The group directories are where the manager reads them: `/etc/wazuh-manager/shared/` on
 5.0.0-1 builds published from late October 2026 on, `/var/wazuh-manager/etc/shared/` on earlier
-5.0 builds. The installer picks the right one (it checks for `/etc/wazuh-manager/wazuh-manager.conf`)
-and warns if a stale `/var/wazuh-manager/etc/shared/` is left from an upgrade; set
-`WAZUH_CONF_DIR` to override. The manager
-pushes the files to agents on its own; no restart is needed. Adding an agent to an ENS group
-keeps its other groups. It never edits a group `agent.conf` it didn't write unless you pass
-`--force` (a backup is kept in `<config dir>/ens-install-backups/`, outside the group
-directory, because every file in a group directory is pushed to its agents). The manager host isn't scanned: install an agent on it and add
-that agent to `ens-linux` if you need it.
+5.0 builds. The installer picks the right one (it checks for
+`/etc/wazuh-manager/wazuh-manager.conf`) and warns if a stale `/var/wazuh-manager/etc/shared/`
+is left from an upgrade; set `WAZUH_CONF_DIR` to override.
 
-Add more agents later by re-running the installer with `--linux-agents`, `--windows-agents`
-or `--groups`, or directly:
+`--groups` reads membership from the manager's agent database (`queue/db/global.db`,
+read-only) and never touches the source groups' own files, so a group `agent.conf` managed by
+other tooling (Ansible, etc.) stays intact.
 
-```bash
-sudo /var/wazuh-manager/bin/agent_groups -a -i <agent_id> -g ens-linux -q
-```
+The manager host isn't scanned: install an agent on it and add that agent to `ens-linux` if you
+need it.
 
 <details>
 <summary>Manual installation</summary>

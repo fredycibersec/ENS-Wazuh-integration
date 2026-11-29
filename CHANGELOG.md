@@ -1,8 +1,9 @@
 # Changelog
 
-## [Unreleased — Wazuh 5.x] (branch `wazuh-5.0-migration`)
+## [Unreleased — Wazuh 5.x]
 
-Port to Wazuh 5.x. Nothing on this branch installs on Wazuh 4.x. Full rationale and upgrade
+Port to Wazuh 5.x. Nothing in this version installs on Wazuh 4.x; the 4.x version is kept on
+the `wazuh-4.x` branch. Full rationale and upgrade
 steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
 
 ### Changed
@@ -70,6 +71,24 @@ steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
 - `tools/agent_enable_sca_commands.sh` / `.ps1` to set `sca.remote_commands=1` on agents.
 - `docs/MIGRATION_5x.md`, `docs/detection_rules_5x.md`, `dashboards/README.md`.
 
+### Documentation
+- README states at the top that this branch needs Wazuh 5.x and doesn't install on 4.x.
+- README: new "Breaking changes from 4.x" section. A table lists what stops working after the
+  upgrade (manager paths, policy distribution through agent groups instead of `ossec.conf`, ENS
+  tags moved to `check.references`, removed sync tool and `ens-sca-checks` index, XML rules
+  replaced by Sigma rules, replaced dashboards, command checks gated by
+  `sca.remote_commands`, removed agentless Windows mode, tools and check 31101) and what to do
+  about each one.
+- README: new "Agent groups" section covering what each ENS group contains, how membership
+  behaves (additive, self-contained, placed by OS, no restart), and that membership is a
+  snapshot: agents enrolled after `install.sh` runs get no ENS policy until they are added.
+  It lists three ways to keep coverage complete: assign the group at enrollment, re-run
+  `install.sh --groups` from cron or configuration management, or add agents by hand.
+- README: the group details that were in installation step 1 moved to that section.
+- README, `docs/MIGRATION_5x.md` and `install.sh` send 4.x users to the `wazuh-4.x` branch
+  instead of `main` (which carries the 5.x version once this is merged) or 4.x releases (none
+  were ever published). The installation example clones the default branch.
+
 ### Verified on a live 5.0.0 deployment (2026-11-25/26)
 - Rule deployment through the content manager and both detectors: findings match source events.
 - Dashboards written as saved objects, with index-pattern fields refreshed.
@@ -81,8 +100,12 @@ steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
 ### Not yet verified
 - Command checks with `sca.remote_commands=1` enabled.
 - Dashboard panels against a full fleet of results (only checked against early results).
+- Assigning several groups at enrollment on a 5.0 agent (`WAZUH_AGENT_GROUP="default,ens-linux"`),
+  as the README suggests. It works on 4.x; test it on one 5.0 agent before relying on it.
 
-## [Unreleased — 4.x]
+## [4.x] (branch `wazuh-4.x`)
+
+Last version for Wazuh 4.x, kept on the `wazuh-4.x` branch (commit `54442fa`). Not developed further.
 
 ### Added
 - Licensing: `LICENSE` keeps the project notice (copyright, contact, "version 2 or any later

@@ -102,7 +102,7 @@ echo ""
 [[ $EUID -eq 0 ]] || $DRY_RUN || error "Run as root on the Wazuh manager."
 if [[ ! -d "$WAZUH_DIR" ]]; then
   if [[ -d /var/ossec/etc/rules ]]; then
-    error "Found a Wazuh 4.x layout (/var/ossec). This branch targets Wazuh 5.x; use the 4.x release of this project instead."
+    error "Found a Wazuh 4.x layout (/var/ossec). This branch targets Wazuh 5.x; use the wazuh-4.x branch of this project instead."
   fi
   error "Wazuh 5.x manager directory not found at ${WAZUH_DIR} (set WAZUH_DIR to override)."
 fi
