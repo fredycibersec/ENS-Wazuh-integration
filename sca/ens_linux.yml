@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 policy:
   id: "ens_linux"
   file: "ens_linux.yml"
