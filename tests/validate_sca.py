@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """
 Validate ENS Wazuh SCA policy files.
 Checks YAML syntax, required fields, check ID uniqueness, and compliance tags.

@@ -13,6 +13,7 @@ Thank you for your interest in contributing. This project maps the Spanish Natio
 5. [Contributing to the dashboard](#contributing-to-the-dashboard)
 6. [Updating the controls mapping](#updating-the-controls-mapping)
 7. [Pull request process](#pull-request-process)
+8. [Licensing](#licensing)
 
 ---
 
@@ -188,6 +189,21 @@ Any new visualization that references ENS compliance fields (`data.sca.check.com
    - How the change was tested
 
 PRs that fail the SCA validator or that are missing compliance tags will be asked to fix those before merging.
+
+---
+
+## Licensing
+
+Contributions are accepted under the project license, `GPL-2.0-or-later` (see [LICENSE](LICENSE)).
+Start every new script, policy or rule file with an SPDX header, after the shebang if there is one:
+
+```
+# SPDX-License-Identifier: GPL-2.0-or-later           (shell, Python, PowerShell, YAML)
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->    (XML)
+```
+
+Only add code from other projects if its license is compatible with `GPL-2.0-or-later`, and say
+where it came from in the PR. Apache-2.0 code makes the combined work GPL-3.0; say so in the PR.
 
 ---
 

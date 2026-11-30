@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 ### Added
+- Licensing: `LICENSE` keeps the project notice (copyright, contact, "version 2 or any later
+  version") and now adds the full, unmodified GPL-2.0 text below it; it only had the notice, so
+  GitHub couldn't detect the license. The copyright holder and contact lines are placeholders for
+  the project owner to fill in. Every script, policy and rule file has an
+  `SPDX-License-Identifier: GPL-2.0-or-later` header. README states the license as
+  GPL-2.0-or-later, and CONTRIBUTING has a Licensing section.
 - `docs/iso27001_mapping.md`: compatibility note documenting that Wazuh's own native ISO 27001 module (`wazuh-dashboard-plugins#8286`) uses ISO/IEC 27001:2013 numbering internally, while this project uses 2022 — flagged so the two don't get confused if run side by side.
 - `rules/ens_detection_rules.xml`: each `ISO27001_<control>` group is now paired with a lowercase `iso_27001_<control>` token, matching the naming convention Wazuh's own bundled ruleset uses for other frameworks (`pci_dss_11.4`, `gdpr_IV_35.7.d`, `tsc_CC6.1`, ...). Purely additive, low-cost hedge in case a future Wazuh dashboard release enriches compliance fields from that pattern — not confirmed to have any effect today.
 

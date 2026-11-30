@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # ENS Wazuh Integration — Uninstaller
 # https://github.com/fredycibersec/ENS-Wazuh-integration
 

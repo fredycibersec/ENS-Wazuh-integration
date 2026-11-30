@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # ENS Wazuh Integration — SCA Agent Deployment
 # Creates Wazuh groups for ENS policies and assigns agents automatically
 # based on their OS (Linux → ens-linux, Windows → ens-windows).

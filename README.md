@@ -1,7 +1,7 @@
 # ENS Wazuh Integration
 
 [![Wazuh](https://img.shields.io/badge/Wazuh-4.x-blue)](https://wazuh.com)
-[![License](https://img.shields.io/badge/License-GPL--2.0-green)](LICENSE)
+[![License](https://img.shields.io/badge/License-GPL--2.0--or--later-green)](LICENSE)
 [![ENS](https://img.shields.io/badge/ENS-RD%20311%2F2022-red)](https://www.boe.es/boe/dias/2022/05/03/pdfs/BOE-A-2022-7191.pdf)
 
 Community integration of the **Spanish National Security Framework (Esquema Nacional de Seguridad — ENS, Real Decreto 311/2022)** for [Wazuh](https://wazuh.com).
@@ -503,7 +503,16 @@ a public issue for it.
 
 ## License
 
-This project is licensed under the **GNU General Public License v2.0** — see [LICENSE](LICENSE) for details.
+This project is licensed under the **GNU General Public License, version 2 or (at your option)
+any later version** (SPDX: `GPL-2.0-or-later`). [LICENSE](LICENSE) starts with the project's
+copyright and contact notice, followed by the unmodified GPL-2.0 text.
+
+- Every script, policy and rule file carries an `SPDX-License-Identifier: GPL-2.0-or-later`
+  header. Files that can't hold a comment, such as the dashboard `.ndjson` exports and the
+  documentation, are under the same license.
+- The "or later" clause lets you use the project under GPL-3.0, so it can be combined with
+  Apache-2.0 code (OpenSearch, the Wazuh dashboard) as long as the combined work is
+  distributed under GPL-3.0.
 
 ---
 
