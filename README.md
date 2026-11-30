@@ -9,6 +9,15 @@ Community integration of the **Spanish National Security Framework (Esquema Naci
 > [!NOTE]
 > This is a community project maintained by a [Wazuh Ambassador](https://wazuh.com/community/ambassador-program/). It is not officially supported by Wazuh, Inc.
 
+> [!IMPORTANT]
+> **This branch is for Wazuh 4.x.** Wazuh 5.0 removed the XML ruleset, moved the manager to
+> `/var/wazuh-manager` and indexes SCA results itself, so this version does not install on 5.x.
+> Wazuh 5.x support is being developed in the
+> [`wazuh-5.0`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-5.0) branch
+> (in progress, see [#5](https://github.com/fredycibersec/ENS-Wazuh-integration/pull/5)).
+> The [`wazuh-4.x`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-4.x)
+> branch keeps the 4.x version.
+
 ---
 <p align="center">
   <img width="900" alt="ENS Dashboard" src="https://github.com/user-attachments/assets/6a98315f-da6b-4e54-a4aa-c07e9fd6672b" />
@@ -46,7 +55,8 @@ ENS covers three control families: **[org]** Organizational, **[op]** Operationa
 
 ## Supported versions
 
-- **Wazuh**: 4.4 or later (4.7+ recommended)
+- **Wazuh**: 4.4 or later (4.7+ recommended). Not compatible with Wazuh 5.x: see the
+  [`wazuh-5.0`](https://github.com/fredycibersec/ENS-Wazuh-integration/tree/wazuh-5.0) branch.
 - **Agents**: Linux (RHEL/CentOS/Debian/Ubuntu/Kali), Windows 10/11/Server 2019+
 - **OpenSearch**: 2.x (for dashboards)
 
