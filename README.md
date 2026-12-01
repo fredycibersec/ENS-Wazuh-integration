@@ -409,8 +409,9 @@ a public issue for it.
 ## License
 
 This project is licensed under the **GNU General Public License, version 2 or (at your option)
-any later version** (SPDX: `GPL-2.0-or-later`). [LICENSE](LICENSE) starts with the project's
-copyright and contact notice, followed by the unmodified GPL-2.0 text.
+any later version** (SPDX: `GPL-2.0-or-later`). [LICENSE](LICENSE) holds the unmodified GPL-2.0
+text; the project's copyright and contact notice, with the "or any later version" grant, is in
+[COPYRIGHT](COPYRIGHT).
 
 - Every script, policy and rule file carries an `SPDX-License-Identifier: GPL-2.0-or-later`
   header. Files that can't hold a comment, such as the dashboard `.ndjson` exports and the

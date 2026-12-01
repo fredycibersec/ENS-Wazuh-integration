@@ -176,7 +176,7 @@ PRs that fail the SCA validator or that are missing compliance tags will be aske
 
 ## Licensing
 
-Contributions are accepted under the project license, `GPL-2.0-or-later` (see [LICENSE](LICENSE)).
+Contributions are accepted under the project license, `GPL-2.0-or-later` (see [LICENSE](LICENSE) and [COPYRIGHT](COPYRIGHT)).
 Start every new script, policy or rule file with an SPDX header, after the shebang if there is one:
 
 ```
