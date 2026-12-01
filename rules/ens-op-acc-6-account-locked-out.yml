@@ -2,11 +2,11 @@
 # Deployment state, written by tools/deploy_rules.py (only these five lines are rewritten).
 # The content-manager API has no read endpoint, so these lines are the local record of what is
 # deployed. Empty values mean "never deployed". `detector_index` is deploy config, not sent to the API.
-document_id: "2f95be30-8aaa-4e52-8f0c-449a2518e3f2"
-integration_id: "3e365fa4-836b-48cc-b87f-8d86bbf4c317"
-space: "custom"
-detector: "_YjnFKIBHEAyeSYys-7s"
-sa_native_id: "566d8b42-50d6-42b4-978c-186773f1a9ea"
+document_id: ""
+integration_id: ""
+space: ""
+detector: ""
+sa_native_id: ""
 detector_index: "wazuh-events-v5-system-activity"
 
 enabled: true

@@ -14,6 +14,10 @@ Checks:
   - rule syntax: known type prefix, `n:<regex> compare <op> <number>` shape,
     and every regex compiles (Python `re`, close enough to PCRE2 for this set)
 
+Also checks that the Sigma rules in rules/*.yml are committed without deployment state: the
+five state lines tools/deploy_rules.py writes back must be empty, or the tool treats the rules
+as already deployed on any other indexer.
+
 Usage: python3 tests/validate_sca.py [sca/*.yml ...]   (default: sca/*.yml)
 Exit code 1 on any error.
 """
@@ -43,6 +47,8 @@ CTRL = r"(?:op|mp|org)\.[a-z]+\.\d+"
 NAME_CTRLS_RE = re.compile(rf"\[({CTRL}(?:\s*,\s*{CTRL})*)\]")
 NAME_LEVEL_RE = re.compile(r"\[(Básico|Medio|Alto)\]")
 N_RE = re.compile(r"^n:(.+) compare (<=|>=|==|!=|<|>) (-?\d+)$")
+# Same keys as tools/deploy_rules.py STATE_KEYS.
+RULE_STATE_KEYS = ("document_id", "integration_id", "space", "detector", "sa_native_id")
 
 
 def compile_regex(expr, where, errors):
@@ -155,6 +161,25 @@ def validate(path, data, seen_ids, errors, warnings):
             check_rule(rule, f"{where} rule {i}", errors)
 
 
+def check_rule_state(root, errors):
+    """Deployment state from a test indexer must not be committed in rules/*.yml."""
+    paths = sorted(glob.glob(os.path.join(root, "rules", "*.yml")))
+    for path in paths:
+        with open(path, encoding="utf-8") as fh:
+            try:
+                data = yaml.safe_load(fh) or {}
+            except yaml.YAMLError as exc:
+                errors.append(f"{path}: YAML error: {exc}")
+                continue
+        for key in RULE_STATE_KEYS:
+            if key not in data:
+                errors.append(f"{path}: missing state line '{key}: \"\"'")
+            elif data[key]:
+                errors.append(f"{path}: deployment state committed ({key}: {data[key]!r}); "
+                              f"reset the five state lines to \"\"")
+    return len(paths)
+
+
 def main(argv):
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     paths = argv or sorted(glob.glob(os.path.join(root, "sca", "*.yml")))
@@ -171,6 +196,9 @@ def main(argv):
         checks = (data or {}).get("checks") or []
         cmd = sum(1 for c in checks if any(strip_not(r).startswith("c:") for r in c.get("rules", [])))
         stats.append(f"{os.path.basename(path)}: {len(checks)} checks, {cmd} use command rules")
+    n_rules = check_rule_state(root, errors)
+    if n_rules:
+        stats.append(f"rules/*.yml: {n_rules} files, deployment state lines checked")
     for line in stats:
         print(line)
     for w in warnings:

@@ -28,7 +28,7 @@ IDs were wrong (see the last column).
 | ISO/IEC 27001:2022 | tag `iso27001-2022.<control>`, e.g. `iso27001-2022.8.5` (from [iso27001_mapping.md](iso27001_mapping.md)) |
 | `compliance` | Only the 10 keys the 5.0 schema allows. Only `nis2` (Art. 21.2 letters) is used. ISO 2022 numbers are **not** put in `iso_27001`, because Wazuh's own content fills that key with 2013 numbering (`A.9.2.1`). |
 | Titles | Static, no `{{ field }}` placeholders, so dashboards can aggregate by `wazuh.rule.title` |
-| State header | The first 5 keys (`document_id`, `integration_id`, `space`, `detector`, `sa_native_id`) record what is deployed, written back by `deploy_rules.py`. `detector_index` picks the detector. Neither is sent to the API. |
+| State header | The first 5 keys (`document_id`, `integration_id`, `space`, `detector`, `sa_native_id`) record what is deployed, written back by `deploy_rules.py`. `detector_index` picks the detector. Neither is sent to the API. The repository ships these 5 keys empty, and `tests/validate_sca.py` fails if they aren't: IDs from one indexer make `deploy_rules.py` skip creating the integration and rules on another. Don't commit the values your deployment writes back. |
 
 ## Old rule → new rule
 
