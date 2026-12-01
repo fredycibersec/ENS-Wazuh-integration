@@ -79,6 +79,9 @@ rationale and upgrade steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
   skipped, and a failed `agent_groups` call now stops the install (the tool exits 0 on errors).
 - `tools/agent_enable_sca_commands.sh` / `.ps1` to set `sca.remote_commands=1` on agents.
 - `docs/MIGRATION_5x.md`, `docs/detection_rules_5x.md`, `dashboards/README.md`.
+- Unit tests run in CI next to `validate_sca.py`: the validator's checks, `deploy_rules.py` planning
+  a fresh install against a fake indexer, the changed SCA check patterns on real `sshd -T` and
+  Windows `powershell` output, and `agent_enable_sca_commands.ps1` under PowerShell 7.
 
 ### Documentation
 - Every new 5.x file (Sigma rules, `tools/deploy_rules.py`, `dashboards/build_dashboards.py`,

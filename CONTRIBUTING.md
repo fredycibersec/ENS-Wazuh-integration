@@ -38,7 +38,15 @@ pip install pyyaml
 
 # Validate both SCA policies
 python3 tests/validate_sca.py sca/ens_linux.yml sca/ens_windows.yml
+
+# Unit tests (validator, deploy_rules.py on a fake indexer, check patterns on real output)
+python3 -m unittest discover -s tests -v
+
+# Windows helper script, with PowerShell 7 on Linux or Windows
+pwsh -NoProfile -File tests/test_agent_enable_sca_commands.ps1
 ```
+
+CI runs all three on every pull request.
 
 The validator checks what the Wazuh 5.x agent accepts:
 - YAML syntax, policy fields, and `policy.file` matching the file name
@@ -47,6 +55,9 @@ The validator checks what the Wazuh 5.x agent accepts:
 - `compliance` is a mapping that uses only the keys the 5.x agent keeps
 - ENS tagging: `ens:<control>` and `ens-level:<level>` in `references`, matching the name suffix
 - Rule syntax: known rule types, `n:<regex> compare <op> <int>` shape, regexes compile
+- Windows command rules don't end a regex in a bare `$`: command output lines end in a carriage
+  return there, so use `\s*$`
+- `rules/*.yml` ship with the five deployment-state lines empty
 
 ---
 
@@ -162,7 +173,8 @@ before submitting.
 
 1. Fork the repository and create a branch from `main`.
 2. Make your changes following the conventions above.
-3. Run `python3 tests/validate_sca.py sca/ens_linux.yml sca/ens_windows.yml` and fix any errors.
+3. Run `python3 tests/validate_sca.py sca/ens_linux.yml sca/ens_windows.yml` and
+   `python3 -m unittest discover -s tests`, and fix any errors.
 4. Update `docs/controls_mapping.md` if your change affects ENS control coverage.
 5. Add a brief entry to `CHANGELOG.md` under `[Unreleased]`.
 6. Open a PR with a clear description of:
