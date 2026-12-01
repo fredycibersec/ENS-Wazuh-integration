@@ -100,7 +100,7 @@ checks:
       nis2: ["21.2.e", "21.2.g"]
     condition: any
     rules:
-      - 'c:powershell -NoProfile -Command "(Get-MpComputerStatus).RealTimeProtectionEnabled" -> r:^True$'
+      - 'c:powershell -NoProfile -Command "(Get-MpComputerStatus).RealTimeProtectionEnabled" -> r:^True\s*$'
       - 'p:ekrn.exe'
       - 'p:MsSense.exe'
       - 'p:CSFalconService.exe'
@@ -214,7 +214,7 @@ checks:
 
   - id: 31102
     name: "Ensure SMBv1 protocol is disabled [op.exp.2] [Básico]"
-    description: "The SMBv1 protocol must be disabled on the system."
+    description: "The SMBv1 server protocol must be disabled: SMB1=0 in the LanmanServer parameters, or Get-SmbServerConfiguration reports EnableSMB1Protocol False. An absent SMB1 value is not enough: it means SMBv1 is enabled on Windows Server 2012 R2/2016 and Windows 10 before 1709. The PowerShell rule needs sca.remote_commands=1 on the agent; without it, the check reports Not applicable unless SMB1=0 is set."
     rationale: "SMBv1 contains critical vulnerabilities including EternalBlue (MS17-010). ENS op.exp.2 requires secure system configuration."
     remediation: "Set SMB1 to 0 under HKLM\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters, or run: Set-SmbServerConfiguration -EnableSMB1Protocol $false"
     references:
@@ -225,8 +225,8 @@ checks:
       nis2: ["21.2.e"]
     condition: any
     rules:
-      - 'not r:HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters -> SMB1'
       - 'r:HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters -> SMB1 -> 0'
+      - 'c:powershell -NoProfile -Command "(Get-SmbServerConfiguration).EnableSMB1Protocol" -> r:^False\s*$'
 
   # op.exp.8 — Registro de actividad (cont.)
 

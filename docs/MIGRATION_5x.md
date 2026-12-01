@@ -62,7 +62,7 @@ more of the policy works on agents without `sca.remote_commands=1`.
 | Check | 4.x problem | 5.x version |
 |---|---|---|
 | 30001, 30030–30035, 30040–30042, 30300, 30301 | Read only `/etc/ssh/sshd_config`, missing `sshd_config.d/` drop-ins (Debian 12/13) and defaults | Read the effective config with `sshd -T` |
-| 30035, 30300, 30301 | "Strong KEX/ciphers/MACs" passed if the directive existed with *any* value, and failed on secure defaults | Fail only if a weak algorithm is offered |
+| 30035, 30300, 30301 | "Strong KEX/ciphers/MACs" passed if the directive existed with *any* value, and failed on secure defaults | Fail only if a weak algorithm is offered; KEX and MACs both reject SHA-1 |
 | 30031 | `ClientAliveCountMax 0` accepted, which disables the timeout on current OpenSSH | Interval 1–900, count max 1–3 |
 | 30010, 30011, 30013, 30014 | Range regexes | `n:` numeric compares; 30014 also reads `pwquality.conf.d/` |
 | 30021 | NOPASSWD in comments counted; sudoers.d contents never read | Ignores comments, reads the files sudo actually includes |
@@ -72,9 +72,9 @@ more of the policy works on agents without `sca.remote_commands=1`.
 | 30124 | Only `/var/log/lastlog` (absent on Debian 13) | Also `/var/log/wtmp` and `/var/lib/wtmpdb` |
 | 30126 | `chronyd` unit name only | Also `chrony`, `ntpsec`, and `timedatectl NTPSynchronized` |
 | 30130 | Required rsyslog, which Debian 13 doesn't install | rsyslog, syslog-ng, or persistent journald |
-| 30131 | Only `@@` in rsyslog.conf; contents of rsyslog.d never read | rsyslog `@`/`@@`/omfwd, journal-upload, or the Wazuh agent |
+| 30131 | Only `@@` in rsyslog.conf; contents of rsyslog.d never read | rsyslog `@`/`@@`/omfwd or journal-upload. The Wazuh agent doesn't count: the policy only runs on agents, so it would always pass. Without rsyslog it reports Not applicable |
 | 30400 | Any `TMOUT=` passed, including huge values | TMOUT 1–900; also `/etc/bash.bashrc` |
-| 30510 | "Backup solution" meant rsync is installed | A real backup client (restic, borg, PBS client, Bacula, ...) |
+| 30510 | "Backup solution" meant rsync is installed | A real backup client (restic, borg, PBS client, Bacula, ...). Still only checks the client is installed, not that a backup job is configured |
 | 30700 | `unattended-upgrades` service state | APT periodic config or dnf-automatic timers |
 
 **Check fixes (Windows)**
@@ -82,11 +82,12 @@ more of the policy works on agents without `sca.remote_commands=1`.
 | Check | 4.x problem | 5.x version |
 |---|---|---|
 | 31010, 31011, 31030 | Read `Netlogon\Parameters`, where account policy isn't stored: length/lockout always failed, max age read the *machine account* password age | `secedit` export with `n:` compares, as the stock 5.0 CIS policies do |
-| 31100, 31101 | Defender-only; fail on hosts protected by ESET (Defender is off there) | One check: Defender real-time on, or ESET/MDE/CrowdStrike/Sophos running. 31101 removed |
+| 31100, 31101 | Defender-only; fail on hosts protected by ESET (Defender is off there) | One check: Defender real-time on, or ESET/MDE/CrowdStrike/Sophos running. 31101 removed. Command output ends in CRLF, so the regex ends in `\s*$`, not `$` |
 | 31120 | `EventLog\Security` has no `Start` value | `EventLog` service start type is automatic |
 | 31400 | Read `HKCU`, which is the SYSTEM account's hive when the agent scans | Machine inactivity limit (`InactivityTimeoutSecs` ≤ 900, not 0) |
 | 31700 | Legacy `Auto Update\AUOptions`, absent on Windows 10+ | Fails only if updates are disabled by policy or service |
-| 31033, 31102 | Failed when the value was absent (the secure default) | Absent or 0 passes (stock 5.0 CIS semantics) |
+| 31033 | Failed when the value was absent (the secure default) | Absent or 0 passes (stock 5.0 CIS semantics) |
+| 31102 | Failed when `SMB1` was absent, which is the secure default only on Windows 10 1709+ / Server 2019+ (SMBv1 not installed) | `SMB1=0`, or `Get-SmbServerConfiguration` reports `EnableSMB1Protocol` False. Absent alone doesn't pass: on Server 2012 R2/2016 it means SMBv1 is enabled |
 | 31035 | Only `RunAsPPL=1` | 1 or 2 (Windows 11 22H2+ without UEFI lock) |
 | 31036 | Only the runtime key | Runtime key or the Device Guard policy key |
 

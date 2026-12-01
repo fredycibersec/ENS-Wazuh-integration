@@ -696,9 +696,9 @@ checks:
 
   - id: 30131
     name: "Ensure logs are forwarded to a remote collector [op.exp.10] [Medio]"
-    description: "System logs must leave the host: rsyslog forwarding, systemd-journal-upload, or the Wazuh agent (which ships the logs it collects to the manager)."
+    description: "System logs must be forwarded to a remote collector with rsyslog or systemd-journal-upload. The Wazuh agent is not counted: this policy only runs on Wazuh agents, so it would always pass. Hosts without rsyslog report Not applicable rather than Failed (the agent treats the missing rsyslog files as unreadable), as do hosts without sca.remote_commands=1. If the Wazuh manager is your only log collector, make sure the agent collects the system logs (journald or log files) and document the exception."
     rationale: "Remote logging ensures logs survive local system compromise or failure."
-    remediation: "Make sure the Wazuh agent collects the system logs (journald or log files), or configure rsyslog forwarding (*.* @@collector:514) or systemd-journal-upload."
+    remediation: "Configure rsyslog forwarding (*.* @@collector:514, or an omfwd action) or enable systemd-journal-upload towards a remote collector."
     references:
       - "ens:op.exp.10"
       - "ens-level:medio"
@@ -710,7 +710,6 @@ checks:
       - 'f:/etc/rsyslog.conf -> r:^\s*[^#\s].*\s@@?[\w\[]|omfwd'
       - 'd:/etc/rsyslog.d -> r:\.conf$ -> r:^\s*[^#\s].*\s@@?[\w\[]|omfwd'
       - 'c:systemctl is-active systemd-journal-upload -> r:^active'
-      - 'p:wazuh-agentd'
 
   ############################################################
   # op.mon — Monitorización del sistema
@@ -770,9 +769,9 @@ checks:
 
   - id: 30301
     name: "Ensure SSH does not offer weak MACs [mp.com.2, mp.com.3] [Medio]"
-    description: "The effective sshd configuration must not offer MD5, RIPEMD-160, truncated SHA-1 or 64-bit UMAC message authentication codes."
+    description: "The effective sshd configuration must not offer MD5, RIPEMD-160, SHA-1 (including the -96 and -etm variants) or 64-bit UMAC message authentication codes. SHA-1 is rejected here as in the key exchange check (30035)."
     rationale: "Weak MACs can allow message tampering in SSH sessions."
-    remediation: "Set MACs hmac-sha2-512,hmac-sha2-256 in /etc/ssh/sshd_config."
+    remediation: "Set MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-512,hmac-sha2-256 in /etc/ssh/sshd_config."
     references:
       - "ens:mp.com.2"
       - "ens:mp.com.3"
@@ -782,7 +781,7 @@ checks:
       nis2: ["21.2.h", "21.2.e"]
     condition: none
     rules:
-      - 'c:sshd -T -> r:^macs && r:hmac-md5|hmac-ripemd160|hmac-sha1-96|umac-64'
+      - 'c:sshd -T -> r:^macs && r:hmac-md5|hmac-ripemd160|hmac-sha1|umac-64'
 
   - id: 30310
     name: "Ensure package GPG signature verification is enabled [mp.com.3] [Básico]"
@@ -934,7 +933,7 @@ checks:
 
   - id: 30510
     name: "Ensure a backup client is installed [mp.info.9] [Básico]"
-    description: "A backup client must be present: restic, borg, kopia, Proxmox Backup client, Bacula, duplicity, rsnapshot or Veeam agent. This proves the tool is installed, not that backups run."
+    description: "A backup client must be present: restic, borg, kopia, Proxmox Backup client, Bacula, duplicity, rsnapshot or Veeam agent. This only proves the tool is installed: it does not check that a backup job is configured, that it runs, or that restores work. Verify those separately for mp.info.9."
     rationale: "ENS mp.info.9 requires regular backups to ensure recovery capability."
     remediation: "Install and schedule the organisation's backup client. Add its binary path to this check if it is not listed."
     references:

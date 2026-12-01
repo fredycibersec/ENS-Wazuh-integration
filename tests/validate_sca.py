@@ -13,6 +13,10 @@ Checks:
     `ens-level:<basico|medio|alto>`, and the same controls/level in the name
   - rule syntax: known type prefix, `n:<regex> compare <op> <number>` shape,
     and every regex compiles (Python `re`, close enough to PCRE2 for this set)
+  - Windows policies (registry requirements): no `c:` rule regex may end in a bare `$`.
+    The agent reads command output raw (CRLF), splits it on LF only and matches with
+    PCRE2's LF newline convention, so every line ends in a carriage return and `^True$` never matches.
+    End the regex with `\\s*$` instead.
 
 Also checks that the Sigma rules in rules/*.yml are committed without deployment state: the
 five state lines tools/deploy_rules.py writes back must be empty, or the tool treats the rules
@@ -88,6 +92,22 @@ def check_rule(rule, where, errors):
         check_pattern(body.split(" -> ", 1)[1], where, errors)
 
 
+BARE_END_RE = re.compile(r"(?<!\\s\*)(?<!\\s\+)\$$")
+
+
+def check_windows_command_anchor(rule, where, errors):
+    body = strip_not(rule)
+    if not body.startswith("c:") or " -> " not in body:
+        return
+    for part in body.split(" -> ")[1:]:
+        for piece in [x.strip() for x in part.split("&&")]:
+            piece = piece[4:].strip() if piece.startswith("not ") else piece
+            piece = piece[1:] if piece.startswith("!") else piece  # 5.x minterm negation
+            if piece.startswith("r:") and BARE_END_RE.search(piece):
+                errors.append(f"{where}: Windows command output lines end in \\r, so a bare '$' never "
+                              f"matches; end the regex with '\\s*$': {piece!r}")
+
+
 def validate(path, data, seen_ids, errors, warnings):
     if not isinstance(data, dict):
         errors.append(f"{path}: not a YAML mapping")
@@ -103,6 +123,8 @@ def validate(path, data, seen_ids, errors, warnings):
         warnings.append(f"{path}: requirements.title is the 4.x name; 5.x uses requirements.name")
     for i, rule in enumerate(req.get("rules") or []):
         check_rule(rule, f"{path}: requirements rule {i}", errors)
+    # Registry requirements mean the policy only runs on Windows agents.
+    is_windows = any(isinstance(r, str) and strip_not(r).startswith("r:HK") for r in req.get("rules") or [])
 
     checks = data.get("checks") or []
     if not checks:
@@ -159,6 +181,8 @@ def validate(path, data, seen_ids, errors, warnings):
                 errors.append(f"{where}: rule {i} is not a string")
                 continue
             check_rule(rule, f"{where} rule {i}", errors)
+            if is_windows:
+                check_windows_command_anchor(rule, f"{where} rule {i}", errors)
 
 
 def check_rule_state(root, errors):

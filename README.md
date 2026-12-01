@@ -238,8 +238,8 @@ logs "File not found" and skips the policy without any other error.
 
 ### 2. Allow command checks on the agents
 
-28 of the 60 Linux checks and 4 of the 17 Windows checks run a command (`sshd -T`, `auditctl`,
-`systemctl`, `secedit`, `Get-MpComputerStatus`...). A Wazuh agent skips command rules in a
+28 of the 60 Linux checks and 5 of the 17 Windows checks run a command (`sshd -T`, `auditctl`,
+`systemctl`, `secedit`, `Get-MpComputerStatus`, `Get-SmbServerConfiguration`...). A Wazuh agent skips command rules in a
 policy pushed from the manager unless `sca.remote_commands=1` is set in its
 `local_internal_options.conf`. Those checks then show `Not applicable` with the reason
 `Remote commands are disabled for this policy`.

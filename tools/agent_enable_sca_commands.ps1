@@ -3,7 +3,8 @@
 #
 # Run in an elevated PowerShell on each Windows agent in the ens-windows group.
 # The ENS Windows policy reads password and lockout policy with secedit and
-# checks antimalware status with Get-MpComputerStatus; the agent skips those
+# checks antimalware status with Get-MpComputerStatus and SMBv1 with
+# Get-SmbServerConfiguration; the agent skips those
 # command checks in group-pushed policies unless sca.remote_commands=1 is set.
 # Only enable this on agents whose manager you trust to push policies.
 #

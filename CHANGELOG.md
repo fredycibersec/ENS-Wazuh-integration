@@ -12,7 +12,8 @@ rationale and upgrade steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
   agent drops) to `references` (`ens:<control>`, `ens-level:<level>`, `iso27001-2022:<control>`);
   `compliance` now holds a family-level `nis2` mapping only.
 - sshd checks read the effective configuration (`sshd -T`), so `sshd_config.d/` drop-ins and
-  defaults count. KEX/cipher/MAC checks now fail on weak algorithms instead of passing on any value.
+  defaults count. KEX/cipher/MAC checks now fail on weak algorithms instead of passing on any value;
+  KEX (30035) and MACs (30301) both reject SHA-1.
 - Kernel parameters, binaries and daemons are checked through `/proc/sys`, `f:` and `p:` rules:
   command rules dropped from 56 to 28 Linux checks.
 - Windows password/lockout checks use `secedit` like the stock 5.0 CIS policies (the old
@@ -47,8 +48,16 @@ rationale and upgrade steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
 - False passes: antimalware satisfied by the Wazuh agent (30110), "backup" satisfied by rsync
   (30510), SELinux permissive (30103), `ClientAliveCountMax 0` (30031), any TMOUT value (30400).
 - False fails: Debian 13 without rsyslog (30130/30131), missing `lastlog` (30124), `chrony` unit
-  name (30126), ESET-protected Windows (31100), secure-by-default absent values (31033, 31102),
+  name (30126), ESET-protected Windows (31100), secure-by-default absent value (31033), SMBv1
+  not installed on Windows 10 1709+ / Server 2019+ (31102, now read with
+  `Get-SmbServerConfiguration`; an absent `SMB1` value alone doesn't pass, because it means
+  SMBv1 is enabled on Server 2012 R2/2016),
   `RunAsPPL=2` (31035), Windows 10+ update settings (31700).
+- Windows command rules (31100 Defender real-time, 31102 SMBv1) ended their regex in a bare `$`.
+  The agent reads command output raw and splits it on LF only, so every line ends in a carriage
+  return and `^True$` / `^False$` never matched: with `sca.remote_commands=1` both rules could
+  never pass. They now end in `\s*$`, and `tests/validate_sca.py` rejects a bare `$` in Windows
+  command rules. Checked against real `powershell` output from a Windows 11 agent.
 - Windows checks reading the wrong place: event log service (31120), per-user screensaver under
   the SYSTEM hive (31400, now the machine inactivity limit).
 - Detection rules: every rule now targets the event it describes (the 4.x versions swapped sudo
@@ -91,6 +100,24 @@ rationale and upgrade steps: [docs/MIGRATION_5x.md](docs/MIGRATION_5x.md).
 - README, `docs/MIGRATION_5x.md` and `install.sh` send 4.x users to the `wazuh-4.x` branch (a
   copy of `main`) instead of 4.x releases, which were never published. The 5.x version lives on
   the `wazuh-5.0` branch, and the installation example clones it.
+
+### Known limitations
+Not yet verified on a live deployment; the first `wazuh-5.0` release is a release candidate until
+they are:
+- Command checks with `sca.remote_commands=1` set on the agents (28 Linux and 5 Windows checks).
+  Without it they show `Not applicable`.
+- The dashboards across a full fleet.
+- Assigning several groups at enrollment on a 5.0 agent
+  (`WAZUH_AGENT_GROUP="default,ens-linux"`).
+
+Check scope:
+- 30510 only checks that a backup client is installed, not that a backup job is configured or
+  runs.
+- 30131 doesn't count the Wazuh agent as log forwarding. Hosts without rsyslog report it as
+  `Not applicable` (the 5.0 agent treats the missing rsyslog files as unreadable); it can only
+  fail on hosts that have rsyslog without forwarding and no active systemd-journal-upload.
+- 31102 reports `Not applicable` on agents without `sca.remote_commands=1` unless `SMB1=0` is
+  set, which is most Windows 10 1709+/11 hosts (seen on 12 Windows 11 agents).
 
 ### Verified on a live 5.0.0 deployment (2026-11-25/26)
 - Rule deployment through the content manager and both detectors: findings match source events.
