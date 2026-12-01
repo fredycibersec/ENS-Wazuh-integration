@@ -26,7 +26,9 @@ if ($DryRun) {
 }
 Copy-Item $opts "$opts.bak-$(Get-Date -Format yyyyMMddHHmmss)"
 $kept = $content | Where-Object { $_ -notmatch '^\s*sca\.remote_commands\s*=' }
-$kept + '' + '# ENS-Wazuh-integration: allow command checks in group-pushed SCA policies' + 'sca.remote_commands=1' |
+# @(): Where-Object returns a single string or $null when 0-1 lines are kept, and `+` on a
+# string concatenates text instead of appending lines.
+@($kept) + '' + '# ENS-Wazuh-integration: allow command checks in group-pushed SCA policies' + 'sca.remote_commands=1' |
     Set-Content -Path $opts -Encoding ASCII
 Restart-Service -Name WazuhSvc
 Write-Output "sca.remote_commands=1 set in $opts; WazuhSvc restarted"
