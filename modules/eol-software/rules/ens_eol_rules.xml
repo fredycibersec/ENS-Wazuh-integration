@@ -1,0 +1,90 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!--
+  ENS module: end-of-life (EOL) software and operating systems (op.exp.4)
+  https://github.com/fredycibersec/ENS-Wazuh-integration  (modules/eol-software)
+
+  Events come from ens_eol_detector.py (cron, once a day), which crosses the
+  syscollector inventory with endoflife.date and sends one JSON event per
+  finding straight to analysisd: {"integration": "ens-eol", "eol": {...}}.
+
+  eol.status: new | changed | known | baseline. Only new/changed findings are
+  escalated; known ones are kept at level 3 so the index (and any dashboard)
+  always has the full daily picture without repeating the alert every night.
+
+  TRAP: among sibling rules Wazuh keeps the one with the HIGHEST level, not
+  the first one in the file. A "known" finding would also match the level-12
+  rules, so the exclusion is written INSIDE them (negate on eol.status); a
+  separate low-level "known" rule alone would never win.
+
+  Rule IDs: op.exp range of this project (100300-100399), 100370-100377.
+  Levels: OS and 1000+ days packages = 12 (Wazuh's default email_alert_level).
+-->
+<group name="ens,ens_eol,eol_software,">
+
+  <rule id="100370" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^ens-eol$</field>
+    <description>ENS: end-of-life software detector event</description>
+  </rule>
+
+  <!-- Already reported: recorded every day, never escalated -->
+  <rule id="100371" level="3">
+    <if_sid>100370</if_sid>
+    <field name="eol.type" type="pcre2">^(package|os)$</field>
+    <field name="eol.status" type="pcre2">^(known|baseline)$</field>
+    <description>ENS op.exp.4: end-of-life $(eol.type) still present on $(eol.agent_name): $(eol.product) $(eol.cycle) ($(eol.days_past_eol) days without support)</description>
+    <group>eol_known,ENS_op.exp.4,ISO27001_8.8,iso_27001_8.8,</group>
+  </rule>
+
+  <rule id="100372" level="7">
+    <if_sid>100370</if_sid>
+    <field name="eol.type">^package$</field>
+    <field name="eol.days_past_eol" type="pcre2">^\d{1,2}$</field>
+    <field name="eol.status" negate="yes" type="pcre2">^(known|baseline)$</field>
+    <description>ENS op.exp.4: software recently out of support on $(eol.agent_name): $(eol.product) $(eol.cycle) ($(eol.days_past_eol) days)</description>
+    <group>eol_package,ENS_op.exp.4,ISO27001_8.8,iso_27001_8.8,</group>
+  </rule>
+
+  <rule id="100373" level="10">
+    <if_sid>100370</if_sid>
+    <field name="eol.type">^package$</field>
+    <field name="eol.days_past_eol" type="pcre2">^\d{3}$</field>
+    <field name="eol.status" negate="yes" type="pcre2">^(known|baseline)$</field>
+    <description>ENS op.exp.4: HIGH risk, software out of support on $(eol.agent_name): $(eol.product) $(eol.cycle) ($(eol.days_past_eol) days)</description>
+    <group>eol_package,ENS_op.exp.4,ISO27001_8.8,iso_27001_8.8,</group>
+  </rule>
+
+  <rule id="100374" level="12">
+    <if_sid>100370</if_sid>
+    <field name="eol.type">^package$</field>
+    <field name="eol.days_past_eol" type="pcre2">^\d{4,}$</field>
+    <field name="eol.status" negate="yes" type="pcre2">^(known|baseline)$</field>
+    <description>ENS op.exp.4: CRITICAL risk, software out of support on $(eol.agent_name): $(eol.product) $(eol.cycle) ($(eol.days_past_eol) days)</description>
+    <group>eol_package,ENS_op.exp.4,ISO27001_8.8,iso_27001_8.8,</group>
+  </rule>
+
+  <rule id="100375" level="12">
+    <if_sid>100370</if_sid>
+    <field name="eol.type">^os$</field>
+    <field name="eol.status" negate="yes" type="pcre2">^(known|baseline)$</field>
+    <description>ENS op.exp.4: end-of-life operating system on $(eol.agent_name): $(eol.os_name) $(eol.version) ($(eol.days_past_eol) days without support)</description>
+    <group>eol_os,ENS_op.exp.4,ISO27001_8.8,iso_27001_8.8,</group>
+  </rule>
+
+  <!-- One per run: last scan time for dashboards and proof the detector runs -->
+  <rule id="100376" level="3">
+    <if_sid>100370</if_sid>
+    <field name="eol.type">^scan_summary$</field>
+    <description>ENS op.exp.4: end-of-life scan finished ($(eol.findings) findings)</description>
+    <group>eol_scan,ENS_op.exp.4,</group>
+  </rule>
+
+  <!-- A failed scan must not look like "no findings" -->
+  <rule id="100377" level="10">
+    <if_sid>100370</if_sid>
+    <field name="eol.type">^scan_error$</field>
+    <description>ENS op.exp.4: end-of-life scan FAILED: $(eol.error)</description>
+    <group>eol_scan_error,ENS_op.exp.4,</group>
+  </rule>
+
+</group>

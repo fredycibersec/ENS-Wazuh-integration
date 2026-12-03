@@ -31,6 +31,21 @@ Every check and rule below is also tagged with its equivalent ISO/IEC 27001:2022
 | **mp.s.3** | Protección frente a DoS | Básico | 30320, 30324 | — | — | SCA |
 | **mp.sw.2** | Aceptación y puesta en servicio | Básico | 30700 | 31700 | — | SCA |
 
+## Optional operational modules (`modules/`)
+
+Installed separately (`modules/<name>/install.sh`); see [`modules/README.md`](../modules/README.md).
+
+| ENS Control | Description | Level | Module | Rule IDs | ISO 27001:2022 |
+|-------------|-------------|-------|--------|----------|----------------|
+| **op.acc.3** | Segregación de funciones | Básico | access-control (read-only dashboard users) | — (helper script) | 5.15, 5.18 |
+| **op.acc.4** | Gestión de derechos de acceso | Básico | access-control (least-privilege users) | — (helper scripts) | 8.2 |
+| **op.acc.5** | Autenticación (usuarios externos) | Básico | access-control (default-credentials audit) | 100240–100243 | 5.17 |
+| **op.acc.6** | Autenticación (usuarios org.) | Básico/Medio | access-control (default-credentials audit) | 100240–100243 | 5.17, 8.5 |
+| **op.exp.1** | Inventario de activos | Básico | software-changes | 100350–100365 | 5.9 |
+| **op.exp.2** | Configuración de seguridad | Básico/Medio | software-changes | 100361, 100363 | 8.19 |
+| **op.exp.4** | Mantenimiento y actualizaciones de seguridad | Básico | eol-software | 100370–100377 | 8.8 |
+| **op.exp.5** | Gestión de cambios | Básico | software-changes | 100350–100365 | 8.19, 8.32 |
+
 ## Controls requiring manual evidence
 
 The following ENS controls cannot be automatically audited by Wazuh and require manual documentation, evidence collection, or process review:

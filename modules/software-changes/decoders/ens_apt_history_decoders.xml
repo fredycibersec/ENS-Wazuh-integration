@@ -1,0 +1,39 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!--
+  ENS module software-changes: decoders for /var/log/apt/history.log
+  (Debian/Ubuntu). Wazuh has no decoder for this file.
+
+  history.log is a multi-line block; with log_format syslog every line arrives
+  on its own, so the command and the user are decoded separately and joined
+  again by ens_software_flush.py (same agent + time window).
+
+    Commandline: apt install cowsay
+    Requested-By: alice (1000)
+
+  Note: do NOT add child decoders to the native 'dpkg-decoder' for dpkg.log.
+  As soon as a native decoder that has its own <regex> gets a child, it
+  delegates all extraction to the children and the native dpkg rules
+  (2901-2904) stop decoding their fields.
+-->
+<decoder name="ens-apt-history-commandline">
+  <prematch>^Commandline: </prematch>
+  <regex type="pcre2" offset="after_prematch">^(.+)$</regex>
+  <order>apt_commandline</order>
+</decoder>
+
+<decoder name="ens-apt-history-requested-by">
+  <prematch>^Requested-By: </prematch>
+  <regex type="pcre2" offset="after_prematch">^(\S+)\s+\((\d+)\)</regex>
+  <order>apt_user, apt_uid</order>
+</decoder>
+
+<!-- Packages that apt itself installed/removed in the transaction:
+     "Install: cowsay:amd64 (3.03+dfsg2-8), perl:amd64 (5.36.0-7, automatic)"
+     The flusher uses these lists to tell packages that came through apt from
+     packages installed OUTSIDE apt (dpkg -i, scripts, vendor installers),
+     regardless of timing. "Upgrade:" is not decoded on purpose. -->
+<decoder name="ens-apt-history-packages">
+  <prematch type="pcre2">^(?:Install|Remove|Purge): </prematch>
+  <regex type="pcre2">^(Install|Remove|Purge): (.+)$</regex>
+  <order>apt_action, apt_packages</order>
+</decoder>

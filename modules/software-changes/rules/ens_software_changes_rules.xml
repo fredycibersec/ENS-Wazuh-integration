@@ -1,0 +1,185 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!--
+  ENS module: software installed / removed (op.exp.1, op.exp.5, op.exp.2)
+  https://github.com/fredycibersec/ENS-Wazuh-integration  (modules/software-changes)
+
+  Two layers:
+
+  1) RAW events (100350-100359, 100365): one alert per package event, level 3, never
+     emailed. They feed the spooler integration (custom-ens-software, attached
+     to the group 'ens_software_spool') and stay in the index as evidence.
+       Windows  syscollector package inventory deltas (parent: 221)
+       Debian   /var/log/apt/history.log (who + command) and /var/log/dpkg.log
+       RHEL     /var/log/yum.log (native rules 2932/2934)
+
+  2) CONSOLIDATED events (100360-100364): produced by ens_software_flush.py
+     (cron, every 5 min) after it has cancelled install/uninstall pairs
+     (= updates), grouped apt transactions and set aside bursts. These are
+     the alerts to look at / notify on: one per real change.
+
+  The flusher waits a few minutes before deciding (an update shows up as an
+  uninstall + install of the same program), which the stateless rule engine
+  cannot do. That is why layer 1 is never notified directly.
+
+  Rule IDs: within the op.exp range of this project (100300-100399).
+  Levels: consolidated changes are 10 (indexed and visible, below the default
+  email_alert_level of 12). Raise 100361-100363 to 12 to get Wazuh's own
+  email, or enable SMTP in /var/ossec/etc/ens_software.conf.
+-->
+
+<!-- ===================================================================
+     1) RAW EVENTS
+     =================================================================== -->
+<group name="ens,ens_software,">
+
+  <!-- Windows: syscollector package inventory (dbsync delta).
+       221 ("Syscollector event", level 0) is the stock parent. -->
+  <rule id="100350" level="0">
+    <if_sid>221</if_sid>
+    <field name="program.format">^win$</field>
+    <description>ENS: Windows software inventory event</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100351" level="3">
+    <if_sid>100350</if_sid>
+    <field name="operation_type">^INSERTED$</field>
+    <description>ENS op.exp.1/op.exp.5: Windows program added to inventory: $(program.name) $(program.version)</description>
+    <group>ens_software_spool,software_installed,ENS_op.exp.1,ENS_op.exp.5,ISO27001_5.9,iso_27001_5.9,ISO27001_8.19,iso_27001_8.19,</group>
+    <options>no_full_log</options>
+    <options>no_email_alert</options>
+  </rule>
+
+  <rule id="100352" level="3">
+    <if_sid>100350</if_sid>
+    <field name="operation_type">^DELETED$</field>
+    <description>ENS op.exp.1/op.exp.5: Windows program removed from inventory: $(program.name) $(program.version)</description>
+    <group>ens_software_spool,software_removed,ENS_op.exp.1,ENS_op.exp.5,ISO27001_5.9,iso_27001_5.9,ISO27001_8.19,iso_27001_8.19,</group>
+    <options>no_full_log</options>
+    <options>no_email_alert</options>
+  </rule>
+
+  <!-- Debian/Ubuntu: apt history.log "Commandline:" line.
+       Unattended/automatic upgrades are excluded INSIDE the regex: Wazuh keeps
+       the highest-level matching sibling, so a separate level-0 "ignore" rule
+       would not win. -->
+  <rule id="100353" level="0">
+    <decoded_as>ens-apt-history-commandline</decoded_as>
+    <description>ENS: apt history command line</description>
+  </rule>
+
+  <rule id="100354" level="3">
+    <if_sid>100353</if_sid>
+    <field name="apt_commandline" type="pcre2">(?i)^(?!.*(unattended-upgrade|aptdaemon|packagekit|apt\.systemd\.daily))(?=.*\b(install|reinstall|build-dep|remove|purge|autoremove)\b)</field>
+    <description>ENS op.exp.5: apt command run: $(apt_commandline)</description>
+    <group>ens_software_spool,apt_command,ENS_op.exp.5,ISO27001_8.19,iso_27001_8.19,</group>
+    <options>no_email_alert</options>
+  </rule>
+
+  <rule id="100355" level="3">
+    <decoded_as>ens-apt-history-requested-by</decoded_as>
+    <description>ENS op.exp.5: apt run by user $(apt_user)</description>
+    <group>ens_software_spool,apt_user,ENS_op.exp.5,</group>
+    <options>no_email_alert</options>
+  </rule>
+
+  <!-- apt history.log "Install:/Remove:/Purge:" = packages apt handled in that
+       transaction. Used by the flusher to spot packages installed outside apt. -->
+  <rule id="100365" level="3">
+    <decoded_as>ens-apt-history-packages</decoded_as>
+    <description>ENS op.exp.5: apt $(apt_action) list</description>
+    <group>ens_software_spool,apt_packages,ENS_op.exp.5,</group>
+    <options>no_email_alert</options>
+  </rule>
+
+  <!-- dpkg.log, native rules: 2901 = "install" (new package; an UPGRADE logs
+       "upgrade", which the native decoder does not even decode, so updates
+       never get here) and 2903 = "remove". 2902 ("status installed") is NOT
+       used: it also fires on upgrades.
+       Kernel packages are excluded here and logged by 100358/100359 instead:
+       a kernel update installs the new linux-image-* and removes the old one. -->
+  <rule id="100356" level="3">
+    <if_sid>2901, 2903</if_sid>
+    <field name="package" negate="yes" type="pcre2">(?i)^linux-(image|headers|modules|tools|buildinfo|cloud-tools|objects|source|libc-dev|firmware|generic|lowlatency|virtual|hwe|kbuild)</field>
+    <description>ENS op.exp.1/op.exp.5: Debian package installed or removed: $(package)</description>
+    <group>ens_software_spool,dpkg_pkg,ENS_op.exp.1,ENS_op.exp.5,ISO27001_5.9,iso_27001_5.9,ISO27001_8.19,iso_27001_8.19,</group>
+    <options>no_email_alert</options>
+  </rule>
+
+  <!-- yum.log, native rules: 2932 = Installed, 2934 = Erased (2933 Updated is ignored). -->
+  <rule id="100357" level="3">
+    <if_sid>2932, 2934</if_sid>
+    <description>ENS op.exp.1/op.exp.5: RPM package installed or removed (yum)</description>
+    <group>ens_software_spool,rpm_pkg,ENS_op.exp.1,ENS_op.exp.5,ISO27001_5.9,iso_27001_5.9,ISO27001_8.19,iso_27001_8.19,</group>
+    <options>no_email_alert</options>
+  </rule>
+
+</group>
+
+<!-- Kernel packages: recorded, NOT spooled (no ens_software_spool group, so the
+     integration never sees them). The <group> is not inherited through
+     if_sid: only the winning rule's groups count. -->
+<group name="ens,ens_software,kernel_update,">
+
+  <rule id="100358" level="3">
+    <if_sid>2901</if_sid>
+    <field name="package" type="pcre2">(?i)^linux-(image|headers|modules|tools|buildinfo|cloud-tools|objects|source|libc-dev|firmware|generic|lowlatency|virtual|hwe|kbuild)</field>
+    <description>ENS op.exp.4: kernel package installed (kernel update): $(package)</description>
+    <group>ENS_op.exp.4,</group>
+    <options>no_email_alert</options>
+  </rule>
+
+  <rule id="100359" level="3">
+    <if_sid>2903</if_sid>
+    <field name="package" type="pcre2">(?i)^linux-(image|headers|modules|tools|buildinfo|cloud-tools|objects|source|libc-dev|firmware|generic|lowlatency|virtual|hwe|kbuild)</field>
+    <description>ENS op.exp.4: old kernel package removed: $(package)</description>
+    <group>ENS_op.exp.4,</group>
+    <options>no_email_alert</options>
+  </rule>
+
+</group>
+
+<!-- ===================================================================
+     2) CONSOLIDATED EVENTS (sent by ens_software_flush.py to the
+        analysisd queue as JSON: {"integration": "ens-software", ...})
+     =================================================================== -->
+<group name="ens,ens_software,software_change,">
+
+  <rule id="100360" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^ens-software$</field>
+    <description>ENS: software change (consolidated)</description>
+  </rule>
+
+  <rule id="100361" level="10">
+    <if_sid>100360</if_sid>
+    <field name="ens_sw.event">^windows_install$</field>
+    <description>ENS op.exp.5: software INSTALLED on $(ens_sw.agent): $(ens_sw.name) $(ens_sw.version)</description>
+    <group>software_installed,ENS_op.exp.1,ENS_op.exp.2,ENS_op.exp.5,ISO27001_5.9,iso_27001_5.9,ISO27001_8.19,iso_27001_8.19,ISO27001_8.32,iso_27001_8.32,</group>
+  </rule>
+
+  <rule id="100362" level="10">
+    <if_sid>100360</if_sid>
+    <field name="ens_sw.event">^windows_uninstall$</field>
+    <description>ENS op.exp.5: software REMOVED from $(ens_sw.agent): $(ens_sw.name) $(ens_sw.version)</description>
+    <group>software_removed,ENS_op.exp.1,ENS_op.exp.5,ISO27001_5.9,iso_27001_5.9,ISO27001_8.32,iso_27001_8.32,</group>
+  </rule>
+
+  <rule id="100363" level="10">
+    <if_sid>100360</if_sid>
+    <field name="ens_sw.event">^linux_change$</field>
+    <description>ENS op.exp.5: Linux software change on $(ens_sw.agent): $(ens_sw.summary)</description>
+    <group>software_installed,software_removed,ENS_op.exp.1,ENS_op.exp.2,ENS_op.exp.5,ISO27001_5.9,iso_27001_5.9,ISO27001_8.19,iso_27001_8.19,ISO27001_8.32,iso_27001_8.32,</group>
+  </rule>
+
+  <!-- Burst = many changes of the same kind on one host in one run: first
+       inventory of a new agent, a re-scan, or a batch of Store updates that
+       did not pair. Recorded (evidence), not escalated. -->
+  <rule id="100364" level="3">
+    <if_sid>100360</if_sid>
+    <field name="ens_sw.event">^burst$</field>
+    <description>ENS op.exp.1: bulk inventory change on $(ens_sw.agent) set aside ($(ens_sw.count) $(ens_sw.operation) events)</description>
+    <group>ENS_op.exp.1,</group>
+  </rule>
+
+</group>
