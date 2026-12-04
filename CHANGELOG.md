@@ -29,6 +29,11 @@
   Check IDs are unchanged.
 
 ### Added
+- **Optional operational modules** (`modules/`, each with `install.sh`/`uninstall.sh` and an English README; tested on clean Wazuh managers 4.7.5, 4.9.2 and 4.14.11):
+  - `software-changes` (op.exp.1/op.exp.2/op.exp.5, rules 100350–100365): one alert per software installed or removed on Windows (syscollector, stock rule 221) and Debian/RHEL (apt `history.log`, `dpkg.log`, `yum.log`). A spooler integration plus a flusher cancel install/uninstall pairs (updates), group apt transactions with their user and command, flag packages installed outside apt (`dpkg -i`), and set aside bursts such as a new agent's first inventory.
+  - `eol-software` (op.exp.4, rules 100370–100377): daily end-of-life detection of operating systems and software against endoflife.date, based on the Wazuh blog article. It adds Windows coverage, three-part cycles, a state file so each finding alerts once (`new`/`changed`) instead of every night, a least-privilege API user helper, and an alert when the scan fails.
+  - `access-control` (op.acc.3–op.acc.6, rules 100240–100243): weekly audit of Wazuh's default passwords on the indexer and the Wazuh API (passwords are never logged), and a helper that creates read-only dashboard users across indexer role, `kibana_read_only` UI mode and Wazuh API `readonly` role mapping, verified end to end.
+- `docs/controls_mapping.md`: "Optional operational modules" table (adds op.exp.1 and op.exp.4 coverage).
 - Licensing: `LICENSE` now holds only the full, unmodified GPL-2.0 text, so GitHub detects the
   license (it only had the project notice before). The project notice (copyright holder, contact
   and the "version 2 or any later version" grant) moved to `COPYRIGHT`. Every script, policy and

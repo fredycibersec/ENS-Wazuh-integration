@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!--
+  ENS module: access control of the SIEM itself (op.acc.4, op.acc.5, op.acc.6)
+  https://github.com/fredycibersec/ENS-Wazuh-integration  (modules/access-control)
+
+  Events come from ens_credentials_audit.py (cron, weekly), sent straight to
+  analysisd as JSON: {"integration": "ens-access", "access": {...}}.
+  Passwords are never part of the event: only component, endpoint and users.
+  One event per component (not per user), so a weekly run cannot exhaust
+  the hourly email quota.
+
+  Rule IDs: op.acc range of this project (100200-100299), 100240-100243.
+-->
+<group name="ens,ens_access,">
+
+  <rule id="100240" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^ens-access$</field>
+    <description>ENS: SIEM access-control audit event</description>
+  </rule>
+
+  <rule id="100241" level="12">
+    <if_sid>100240</if_sid>
+    <field name="access.check">^default_credentials$</field>
+    <description>ENS op.acc.6: DEFAULT passwords still valid on $(access.component) ($(access.endpoint)) for $(access.count) user(s): $(access.users)</description>
+    <group>default_credentials,ENS_op.acc.5,ENS_op.acc.6,ISO27001_5.17,iso_27001_5.17,ISO27001_8.5,iso_27001_8.5,</group>
+  </rule>
+
+  <rule id="100242" level="3">
+    <if_sid>100240</if_sid>
+    <field name="access.check">^audit_summary$</field>
+    <description>ENS op.acc.6: default-credentials audit finished ($(access.default_credentials) default passwords found)</description>
+    <group>access_audit,ENS_op.acc.6,</group>
+  </rule>
+
+  <!-- A component that could not be reached was NOT checked: do not let that
+       look like "no default passwords". -->
+  <rule id="100243" level="7">
+    <if_sid>100240</if_sid>
+    <field name="access.check">^audit_incomplete$</field>
+    <description>ENS op.acc.6: default-credentials audit INCOMPLETE, not checked: $(access.not_checked)</description>
+    <group>access_audit,ENS_op.acc.6,</group>
+  </rule>
+
+</group>

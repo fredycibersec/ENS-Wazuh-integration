@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# integratord launcher: runs custom-ens-software.py with Wazuh's embedded Python.
+DIR="$(cd "$(dirname "$0")" && pwd -P)"
+WAZUH_PATH="${WAZUH_PATH:-$(cd "$DIR/.." && pwd -P)}"
+exec "$WAZUH_PATH/framework/python/bin/python3" "$DIR/$(basename "$0").py" "$@"
