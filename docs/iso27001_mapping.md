@@ -66,29 +66,26 @@ tags.
 | ENS Control | Description | ISO 27001:2022 (Anexo A) tagged | SCA/Rules |
 |---|---|---|---|
 | **op.acc.1** | Identificación | 5.16 Identity management | SCA + Rules |
-| **op.acc.2** | Requisitos de acceso | 5.15 Access control | SCA + Rules |
-| **op.acc.3** | Segregación de funciones | 5.3 Segregation of duties | SCA + Rules |
-| **op.acc.4** | Gestión de derechos de acceso | 5.18 Access rights | Rules |
-| **op.acc.6** | Autenticación (usuarios org.) | 8.5 Secure authentication | SCA + Rules |
-| **op.acc.7** | Acceso remoto | 6.7 Remote working | SCA |
-| **op.exp.2** | Configuración de seguridad | 8.9 Configuration management | SCA |
-| **op.exp.3** | Gestión de la configuración | 8.9 Configuration management | Rules |
+| **op.acc.2** | Requisitos de acceso | 5.15 Access control | Rules |
+| **op.acc.3** | Segregación de funciones y tareas | 5.3 Segregation of duties | SCA + Rules |
+| **op.acc.4** | Proceso de gestión de derechos de acceso | 5.18 Access rights | Rules |
+| **op.acc.6** | Mecanismo de autenticación (usuarios de la organización) | 8.5 Secure authentication; 5.17 Authentication information (password checks); 8.20 Networks security (R9 remote access, SSH forwarding) | SCA + Rules |
+| **op.exp.2** | Configuración de seguridad | 8.9 Configuration management; 8.20 Networks security (network stack settings) | SCA |
+| **op.exp.3** | Gestión de la configuración de seguridad | 8.9 Configuration management | Rules |
+| **op.exp.4** | Mantenimiento y actualizaciones de seguridad | 8.8 Management of technical vulnerabilities | SCA |
 | **op.exp.5** | Gestión de cambios | 8.32 Change management | Rules |
 | **op.exp.6** | Protección frente a código dañino | 8.7 Protection against malware | SCA + Rules |
 | **op.exp.7** | Gestión de incidentes | 5.26 Response to information security incidents | Rules |
-| **op.exp.8** | Registro de actividad de usuarios | 8.15 Logging | SCA + Rules |
-| **op.exp.9** | Registro de gestión de incidentes | 5.28 Collection of evidence | Rules |
-| **op.exp.10** | Protección de registros | 8.15 Logging | SCA + Rules |
-| **op.mon.1** | Detección de intrusión | 8.16 Monitoring activities | SCA + Rules |
+| **op.exp.8** | Registro de la actividad | 8.15 Logging; 8.17 Clock synchronization (time sync checks) | SCA + Rules |
+| **op.exp.9** | Registro de la gestión de incidentes | 5.28 Collection of evidence | Rules |
+| **op.mon.1** | Detección de intrusión | 8.16 Monitoring activities; 8.20 Networks security (host firewall checks) | SCA + Rules |
 | **mp.com.2** | Protección de la confidencialidad | 8.24 Use of cryptography | SCA + Rules |
-| **mp.com.3** | Autenticidad e integridad | 8.24 Use of cryptography | SCA + Rules |
-| **mp.com.4** | Segregación de redes | 8.22 Segregation of networks | SCA |
+| **mp.com.3** | Protección de la integridad y de la autenticidad | 8.24 Use of cryptography | SCA + Rules |
 | **mp.eq.2** | Bloqueo de puesto de trabajo | 8.1 User endpoint devices | SCA |
-| **mp.info.3** | Cifrado de la información | 8.24 Use of cryptography | SCA |
-| **mp.info.9** | Copias de seguridad | 8.13 Information backup | SCA |
-| **mp.s.2** | Protección de servicios web | 8.26 Application security requirements | SCA + Rules |
-| **mp.s.3** | Protección frente a DoS | 8.6 Capacity management | SCA |
-| **mp.sw.2** | Aceptación y puesta en servicio | 8.29 Security testing in development and acceptance | SCA |
+| **mp.si.2** | Criptografía | 8.24 Use of cryptography | SCA |
+| **mp.info.6** | Copias de seguridad | 8.13 Information backup | SCA |
+| **mp.s.2** | Protección de servicios y aplicaciones web | 8.26 Application security requirements | Rules |
+| **mp.s.4** | Protección frente a la denegación de servicio | 8.6 Capacity management | SCA |
 
 ## Controls requiring manual evidence (both frameworks)
 
@@ -121,14 +118,14 @@ ISO controls; the most representative is listed first.
 | mp.per.3 | Concienciación | 6.3 Information security awareness, education and training |
 | mp.per.4 | Formación | 6.3 Information security awareness, education and training |
 | mp.per.5 | Personal alternativo | 8.14 Redundancy of information processing facilities |
-| mp.si.1 | Etiquetado | 5.13 Labelling of information; 7.10 Storage media |
-| mp.si.2 | Criptografía | 7.10 Storage media; 8.24 Use of cryptography |
+| mp.si.1 | Marcado de soportes | 5.13 Labelling of information; 7.10 Storage media |
+| mp.si.2 | Criptografía (removable media; disk encryption is checked by 30500) | 7.10 Storage media; 8.24 Use of cryptography |
 | mp.si.3 | Custodia | 7.10 Storage media |
 | mp.si.4 | Transporte | 7.9 Security of assets off-premises; 7.10 Storage media |
 | mp.si.5 | Borrado y destrucción | 7.14 Secure disposal or re-use of equipment; 7.10 |
 | mp.info.1 | Datos de carácter personal | 5.34 Privacy and protection of PII |
-| mp.info.4 | Firma electrónica | 8.24 Use of cryptography; 8.26 |
-| mp.info.5 | Sellos de tiempo | 8.26 Application security requirements |
+| mp.info.3 | Firma electrónica | 8.24 Use of cryptography; 8.26 |
+| mp.info.4 | Sellos de tiempo | 8.26 Application security requirements |
 
 ## Filtering by ISO 27001 in OpenSearch
 
