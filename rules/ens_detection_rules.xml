@@ -186,20 +186,20 @@
 
   <rule id="100331" level="12">
     <if_sid>80711</if_sid>
-    <description>ENS op.exp.8/op.exp.10: Audit daemon stopped — logging interrupted</description>
-    <group>ENS_op.exp.8,ENS_op.exp.10,ISO27001_8.15,iso_27001_8.15,</group>
+    <description>ENS op.exp.8: Audit daemon stopped — logging interrupted</description>
+    <group>ENS_op.exp.8,ISO27001_8.15,iso_27001_8.15,</group>
   </rule>
 
   <!-- ============================================================
-       op.exp.10 — Protección de los registros de actividad
+       op.exp.8 R4 — Control de acceso a los registros de actividad
        Log tampering and deletion
        ============================================================ -->
 
   <rule id="100340" level="12">
     <if_sid>591, 592</if_sid>
     <match>/var/log</match>
-    <description>ENS op.exp.10: Log file deleted or truncated</description>
-    <group>ENS_op.exp.10,fim_change,ISO27001_8.15,iso_27001_8.15,</group>
+    <description>ENS op.exp.8: Log file deleted or truncated</description>
+    <group>ENS_op.exp.8,fim_change,ISO27001_8.15,iso_27001_8.15,</group>
   </rule>
 
   <!-- ============================================================

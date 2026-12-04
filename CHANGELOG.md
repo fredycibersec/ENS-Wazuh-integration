@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+### Changed
+- **ENS control IDs, levels and ISO tags aligned with RD 311/2022 Anexo II** (#18). Several tags used
+  RD 3/2010 numbering. Saved searches, alerts and reports that filter on the old values need updating:
+
+  | Checks / rules | Old `ens` | New `ens` | Level | ISO 27001:2022 |
+  |---|---|---|---|---|
+  | 30010–30014, 31010, 31011 (passwords) | op.acc.2 | op.acc.6 (R1) | Básico | 5.15 → 5.17 |
+  | 30020–30022, 31034 | op.acc.3 | op.acc.3 | Básico → Medio (n.a. at BAJO) | 5.3 |
+  | 30040–30042 (SSH forwarding) | op.acc.7 (no longer exists) | op.acc.6 (R9 acceso remoto) | Medio → Básico | 6.7 → 8.20 |
+  | 30123, 30130, 30131 | op.exp.10 (now "claves criptográficas") | op.exp.8 (R3/R4) | unchanged | 8.15 |
+  | 30126, 31200 (time sync) | op.exp.8 | op.exp.8 (R2) | Básico → Medio | 8.15 → 8.17 |
+  | 30201, 31031 (host firewall) | op.mon.1 | op.mon.1 | unchanged | 8.16 → 8.20 |
+  | 30320 (SYN cookies) | mp.s.3 | mp.s.4 | Básico → Medio | 8.6 |
+  | 30321–30325 (network sysctl) | mp.com.4 | op.exp.2 | Básico | 8.22 → 8.20 |
+  | 30400, 31400 (session lock) | mp.eq.2 | mp.eq.2 | Básico → Medio (n.a. at BAJO) | 8.1 |
+  | 30500 (disk encryption) | mp.info.3 (now "firma electrónica") | mp.si.2 | Medio | 8.24 |
+  | 30510 (backup) | mp.info.9 (doesn't exist) | mp.info.6 | Básico | 8.13 |
+  | 30600–30602 (telnet/rsh/ftp) | mp.s.2 | op.exp.2 (mínima funcionalidad) | Básico | 8.26 → 8.9 |
+  | 30700, 31700 (updates) | mp.sw.2 | op.exp.4 | Básico | 8.29 → 8.8 |
+  | rules 100331, 100340 | `ENS_op.exp.10` | `ENS_op.exp.8` | — | 8.15 |
+
+  Docs: op.exp.5 is n.a. in category BÁSICA (now Medio). The manual-evidence tables use the
+  RD 311/2022 IDs (mp.info.3 Firma electrónica, mp.info.4 Sellos de tiempo, mp.si.1 Marcado de
+  soportes). The README explains categories (BÁSICA/MEDIA/ALTA) vs. levels (BAJO/MEDIO/ALTO).
+  Check IDs are unchanged.
+
 ### Added
 - Licensing: `LICENSE` now holds only the full, unmodified GPL-2.0 text, so GitHub detects the
   license (it only had the project notice before). The project notice (copyright holder, contact

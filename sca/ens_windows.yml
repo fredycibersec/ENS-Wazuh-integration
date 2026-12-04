@@ -20,30 +20,30 @@ variables:
 
 checks:
 
-  # op.acc.2 — Requisitos de acceso
+  # op.acc.6 — Mecanismo de autenticación: contraseñas (R1)
 
   - id: 31010
-    title: "Ensure minimum password length is 12 or more [op.acc.2] [Básico]"
+    title: "Ensure minimum password length is 12 or more [op.acc.6] [Básico]"
     description: "Windows password minimum length must be at least 12 characters."
-    rationale: "ENS op.acc.2 requires strong password policy. Short passwords are vulnerable to brute force."
+    rationale: "ENS op.acc.6 requires strong password policy. Short passwords are vulnerable to brute force."
     remediation: "Set Minimum password length to 12 in Local Security Policy → Account Policies → Password Policy."
     compliance:
-      - ens: "op.acc.2"
+      - ens: "op.acc.6"
       - ens_nivel: "Básico"
-      - iso_27001: "5.15"
+      - iso_27001: "5.17"
     condition: all
     rules:
       - 'r:HKLM\SYSTEM\CurrentControlSet\Services\Netlogon\Parameters -> MinimumPasswordLength -> r:^(1[2-9]|[2-9][0-9]|[0-9][0-9][0-9][0-9]*)'
 
   - id: 31011
-    title: "Ensure maximum password age is 90 days or less [op.acc.2] [Básico]"
+    title: "Ensure maximum password age is 90 days or less [op.acc.6] [Básico]"
     description: "Password expiration must be set to 90 days or fewer."
     rationale: "Regular password rotation limits exposure of compromised credentials."
     remediation: "Set Maximum password age to 90 in Local Security Policy."
     compliance:
-      - ens: "op.acc.2"
+      - ens: "op.acc.6"
       - ens_nivel: "Básico"
-      - iso_27001: "5.15"
+      - iso_27001: "5.17"
     condition: all
     rules:
       - 'r:HKLM\SYSTEM\CurrentControlSet\Services\Netlogon\Parameters -> MaximumPasswordAge -> r:^([0-9]|[1-8][0-9]|90)$'
@@ -71,7 +71,7 @@ checks:
     compliance:
       - ens: "op.mon.1"
       - ens_nivel: "Básico"
-      - iso_27001: "8.16"
+      - iso_27001: "8.20"
     condition: all
     rules:
       - 'r:HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\DomainProfile -> EnableFirewall -> 1'
@@ -124,29 +124,29 @@ checks:
   # mp.eq.2 — Bloqueo de puesto de trabajo
 
   - id: 31400
-    title: "Ensure screen lock timeout is 15 minutes or less [mp.eq.2] [Básico]"
+    title: "Ensure screen lock timeout is 15 minutes or less [mp.eq.2] [Medio]"
     description: "The screen saver or lock screen must activate after 15 minutes of inactivity."
     rationale: "ENS mp.eq.2 requires workstation locking after inactivity."
     remediation: "Set screen saver timeout via Group Policy: User Configuration → Administrative Templates → Control Panel → Personalization."
     compliance:
       - ens: "mp.eq.2"
-      - ens_nivel: "Básico"
+      - ens_nivel: "Medio"
       - iso_27001: "8.1"
     condition: all
     rules:
       - 'r:HKCU\Control Panel\Desktop -> ScreenSaveTimeOut -> r:^([0-9]|[1-9][0-9]|[1-8][0-9][0-9]|900)$'
 
-  # mp.sw.2 — Aceptación y puesta en servicio
+  # op.exp.4 — Mantenimiento y actualizaciones de seguridad
 
   - id: 31700
-    title: "Ensure Windows automatic updates are enabled [mp.sw.2] [Básico]"
+    title: "Ensure Windows automatic updates are enabled [op.exp.4] [Básico]"
     description: "Windows Update must be configured to automatically download and install updates."
-    rationale: "ENS mp.sw.2 requires software to be kept up to date and verified."
+    rationale: "ENS op.exp.4 requires software to be kept up to date and verified."
     remediation: "Enable Windows Update via Settings → Windows Update → Advanced options."
     compliance:
-      - ens: "mp.sw.2"
+      - ens: "op.exp.4"
       - ens_nivel: "Básico"
-      - iso_27001: "8.29"
+      - iso_27001: "8.8"
     condition: all
     rules:
       - 'r:HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update -> AUOptions -> r:^[3-9]$|^[1-9][0-9]+'
@@ -182,13 +182,13 @@ checks:
   # op.acc.3 — Segregación de funciones (cont.)
 
   - id: 31034
-    title: "Ensure UAC prompts administrators for consent or credentials [op.acc.3] [Básico]"
+    title: "Ensure UAC prompts administrators for consent or credentials [op.acc.3] [Medio]"
     description: "User Account Control must prompt for consent (2) or credentials (1) when elevating privileges."
     rationale: "ENS op.acc.3 requires segregation of functions. UAC prevents privilege escalation without explicit approval."
     remediation: "Set ConsentPromptBehaviorAdmin to 1 or 2 via Local Security Policy → Security Settings → Local Policies → Security Options → User Account Control."
     compliance:
       - ens: "op.acc.3"
-      - ens_nivel: "Básico"
+      - ens_nivel: "Medio"
       - iso_27001: "5.3"
     condition: all
     rules:
@@ -225,14 +225,14 @@ checks:
       - 'r:HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging -> EnableScriptBlockLogging -> 1'
 
   - id: 31200
-    title: "Ensure Windows Time service syncs from a valid time source [op.exp.8] [Básico]"
+    title: "Ensure Windows Time service syncs from a valid time source [op.exp.8] [Medio]"
     description: "The W32Time service must be configured to use NTP, NT5DS, or AllSync as time source."
     rationale: "Accurate timestamps are required for audit log integrity. ENS op.exp.8 mandates reliable activity records that depend on synchronized time."
     remediation: "Configure W32Time: w32tm /config /manualpeerlist:<ntp-server> /syncfromflags:manual /reliable:YES /update && net stop w32time && net start w32time"
     compliance:
       - ens: "op.exp.8"
-      - ens_nivel: "Básico"
-      - iso_27001: "8.15"
+      - ens_nivel: "Medio"
+      - iso_27001: "8.17"
     condition: all
     rules:
       - 'r:HKLM\SYSTEM\CurrentControlSet\Services\W32Time\Parameters -> Type -> r:^(NTP|NT5DS|AllSync)$'
