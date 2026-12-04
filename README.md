@@ -28,13 +28,15 @@ Community integration of the **Spanish National Security Framework (Esquema Naci
 
 ## What is ENS?
 
-The **Esquema Nacional de Seguridad (ENS)** is the Spanish national cybersecurity framework, mandatory for public administrations and their technology providers. It is defined in **Real Decreto 311/2022** and structured in three compliance levels:
+The **Esquema Nacional de Seguridad (ENS)** is the Spanish national cybersecurity framework, mandatory for public administrations and their technology providers. It is defined in **Real Decreto 311/2022**. A system is classified in a **category** (BÁSICA, MEDIA or ALTA), and each security dimension in a
+**level** (BAJO, MEDIO or ALTO). Anexo II says, per measure, from which category or level it applies.
+This project tags every check with the lowest one at which its measure (or refuerzo) is required:
 
-| Level | Description |
+| Tag | Meaning |
 |-------|-------------|
-| **Básico** | Baseline security measures |
-| **Medio** | Intermediate controls, adds to Básico |
-| **Alto** | Strictest controls, adds to Medio |
+| **Básico** | Required from category BÁSICA / level BAJO |
+| **Medio** | Required from category MEDIA / level MEDIO |
+| **Alto** | Required only at category ALTA / level ALTO |
 
 ENS covers three control families: **[org]** Organizational, **[op]** Operational, and **[mp]** Protection Measures.
 
@@ -422,23 +424,23 @@ Every row below is also tagged with its ISO/IEC 27001:2022 Annex A equivalent �
 |--------|---------|-------------|-------|-----------------|
 | op.acc | op.acc.1 | Identification | Básico | 5.16 |
 | op.acc | op.acc.2 | Access requirements | Básico | 5.15 |
-| op.acc | op.acc.3 | Segregation of duties | Básico | 5.3 |
-| op.acc | op.acc.6 | Authentication (org users) | Básico | 8.5 |
-| op.acc | op.acc.7 | Remote access | Medio | 6.7 |
-| op.exp | op.exp.2 | Security configuration | Básico | 8.9 |
+| op.acc | op.acc.3 | Segregation of duties | Medio | 5.3 |
+| op.acc | op.acc.4 | Access rights management | Básico | 5.18 |
+| op.acc | op.acc.6 | Authentication (org users), incl. passwords (R1) and remote access (R9) | Básico | 8.5, 5.17, 8.20 |
+| op.exp | op.exp.2 | Security configuration | Básico | 8.9, 8.20 |
+| op.exp | op.exp.3 | Security configuration management | Básico | 8.9 |
+| op.exp | op.exp.4 | Security maintenance and updates | Básico | 8.8 |
+| op.exp | op.exp.5 | Change management | Medio | 8.32 |
 | op.exp | op.exp.6 | Malware protection | Básico | 8.7 |
-| op.exp | op.exp.8 | User activity logging | Básico | 8.15 |
-| op.exp | op.exp.10 | Log protection | Medio | 8.15 |
-| op.mon | op.mon.1 | Intrusion detection | Básico | 8.16 |
+| op.exp | op.exp.8 | Activity logging (clock, retention, log access control) | Básico | 8.15, 8.17 |
+| op.mon | op.mon.1 | Intrusion detection | Básico | 8.16, 8.20 |
 | mp.com | mp.com.2 | Confidentiality | Medio | 8.24 |
-| mp.com | mp.com.3 | Authenticity/integrity | Básico | 8.24 |
-| mp.com | mp.com.4 | Network segregation | Básico | 8.22 |
-| mp.eq | mp.eq.2 | Workstation lock | Básico | 8.1 |
-| mp.info | mp.info.3 | Information encryption | Medio | 8.24 |
-| mp.info | mp.info.9 | Backups | Básico | 8.13 |
-| mp.s | mp.s.2 | Service protection | Básico | 8.26 |
-| mp.s | mp.s.3 | DoS protection | Básico | 8.6 |
-| mp.sw | mp.sw.2 | Software acceptance | Básico | 8.29 |
+| mp.com | mp.com.3 | Integrity and authenticity | Básico | 8.24 |
+| mp.eq | mp.eq.2 | Workstation lock | Medio | 8.1 |
+| mp.si | mp.si.2 | Cryptography (storage) | Medio | 8.24 |
+| mp.info | mp.info.6 | Backups | Básico | 8.13 |
+| mp.s | mp.s.2 | Web services and applications | Básico | 8.26 |
+| mp.s | mp.s.4 | Denial of service protection | Medio | 8.6 |
 
 ### Requires manual evidence
 
