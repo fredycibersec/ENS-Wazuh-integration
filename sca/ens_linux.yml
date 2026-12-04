@@ -109,69 +109,69 @@ checks:
     rules:
       - 'c:stat -c "%a %U" /etc/passwd -> r:^644 root'
 
-  # op.acc.2 — Requisitos de acceso
+  # op.acc.6 — Mecanismo de autenticación: contraseñas (R1)
 
   - id: 30010
-    title: "Ensure password minimum length is 12 or more [op.acc.2] [Básico]"
+    title: "Ensure password minimum length is 12 or more [op.acc.6] [Básico]"
     description: "Password minimum length must be at least 12 characters."
-    rationale: "Short passwords are vulnerable to brute force. ENS op.acc.2 mandates adequate access requirements."
+    rationale: "Short passwords are vulnerable to brute force. ENS op.acc.6 (R1, passwords) requires robust passwords."
     remediation: "Set PASS_MIN_LEN to 12 or more in /etc/login.defs."
     compliance:
-      - ens: "op.acc.2"
+      - ens: "op.acc.6"
       - ens_nivel: "Básico"
-      - iso_27001: "5.15"
+      - iso_27001: "5.17"
     condition: all
     rules:
       - 'f:$login_defs -> r:^[[:space:]]*PASS_MIN_LEN[[:space:]]+(1[2-9]|[2-9][0-9]|[0-9][0-9][0-9][0-9]*)'
 
   - id: 30011
-    title: "Ensure password maximum age is 90 days or less [op.acc.2] [Básico]"
+    title: "Ensure password maximum age is 90 days or less [op.acc.6] [Básico]"
     description: "Passwords must expire within 90 days."
     rationale: "Regular password rotation limits exposure time of compromised credentials."
     remediation: "Set PASS_MAX_DAYS to 90 or less in /etc/login.defs."
     compliance:
-      - ens: "op.acc.2"
+      - ens: "op.acc.6"
       - ens_nivel: "Básico"
-      - iso_27001: "5.15"
+      - iso_27001: "5.17"
     condition: all
     rules:
       - 'f:$login_defs -> r:^\s*PASS_MAX_DAYS\s+([1-8]\d|90)\s*$'
 
   - id: 30012
-    title: "Ensure password minimum age is 1 day or more [op.acc.2] [Básico]"
+    title: "Ensure password minimum age is 1 day or more [op.acc.6] [Básico]"
     description: "Minimum days between password changes must be at least 1."
     rationale: "Prevents users from cycling through passwords to reuse old ones immediately."
     remediation: "Set PASS_MIN_DAYS to 1 or more in /etc/login.defs."
     compliance:
-      - ens: "op.acc.2"
+      - ens: "op.acc.6"
       - ens_nivel: "Básico"
-      - iso_27001: "5.15"
+      - iso_27001: "5.17"
     condition: all
     rules:
       - 'f:$login_defs -> r:^\s*PASS_MIN_DAYS\s+[1-9]'
 
   - id: 30013
-    title: "Ensure password expiry warning is 7 days or more [op.acc.2] [Básico]"
+    title: "Ensure password expiry warning is 7 days or more [op.acc.6] [Básico]"
     description: "Users must receive a warning at least 7 days before password expiry."
     rationale: "Advance warning prevents unexpected access loss."
     remediation: "Set PASS_WARN_AGE to 7 or more in /etc/login.defs."
     compliance:
-      - ens: "op.acc.2"
+      - ens: "op.acc.6"
       - ens_nivel: "Básico"
-      - iso_27001: "5.15"
+      - iso_27001: "5.17"
     condition: all
     rules:
       - 'f:$login_defs -> r:^[[:space:]]*PASS_WARN_AGE[[:space:]]+([7-9]|[0-9][0-9][0-9]*)'
 
   - id: 30014
-    title: "Ensure password complexity is enforced via pam_pwquality [op.acc.2] [Básico]"
+    title: "Ensure password complexity is enforced via pam_pwquality [op.acc.6] [Básico]"
     description: "pam_pwquality must be configured with a minimum length of 12 and at least 3 character classes."
-    rationale: "login.defs PASS_MIN_LEN is ignored by PAM on modern distributions. pam_pwquality is the effective enforcement mechanism for ENS op.acc.2 password requirements."
+    rationale: "login.defs PASS_MIN_LEN is ignored by PAM on modern distributions. pam_pwquality is the effective enforcement mechanism for ENS op.acc.6 password requirements."
     remediation: "Set minlen=12 and minclass=3 in /etc/security/pwquality.conf and ensure pam_pwquality.so is active in /etc/pam.d/common-password or system-auth."
     compliance:
-      - ens: "op.acc.2"
+      - ens: "op.acc.6"
       - ens_nivel: "Básico"
-      - iso_27001: "5.15"
+      - iso_27001: "5.17"
     condition: any
     rules:
       - 'f:/etc/security/pwquality.conf -> r:^\s*minlen\s*=\s*(1[2-9]|[2-9][0-9]|[0-9][0-9][0-9][0-9]*)'
@@ -181,26 +181,26 @@ checks:
   # op.acc.3 — Segregación de funciones
 
   - id: 30020
-    title: "Ensure sudo is installed [op.acc.3] [Básico]"
+    title: "Ensure sudo is installed [op.acc.3] [Medio]"
     description: "sudo must be installed to enforce least privilege access."
     rationale: "ENS op.acc.3 requires segregation of duties. sudo enables controlled privilege escalation."
     remediation: "Install sudo: apt install sudo / yum install sudo."
     compliance:
       - ens: "op.acc.3"
-      - ens_nivel: "Básico"
+      - ens_nivel: "Medio"
       - iso_27001: "5.3"
     condition: all
     rules:
       - 'c:sudo -V -> r:Sudo version'
 
   - id: 30021
-    title: "Ensure NOPASSWD is not configured for sensitive commands [op.acc.3] [Básico]"
+    title: "Ensure NOPASSWD is not configured for sensitive commands [op.acc.3] [Medio]"
     description: "The NOPASSWD directive should not be present in sudoers."
     rationale: "NOPASSWD allows privilege escalation without authentication, violating the segregation requirement."
     remediation: "Review and remove NOPASSWD from /etc/sudoers and /etc/sudoers.d/."
     compliance:
       - ens: "op.acc.3"
-      - ens_nivel: "Básico"
+      - ens_nivel: "Medio"
       - iso_27001: "5.3"
     condition: none
     rules:
@@ -208,13 +208,13 @@ checks:
       - 'd:/etc/sudoers.d -> r:NOPASSWD'
 
   - id: 30022
-    title: "Ensure default umask is 027 or more restrictive [op.acc.3] [Básico]"
+    title: "Ensure default umask is 027 or more restrictive [op.acc.3] [Medio]"
     description: "The default file creation mask must be 027 or more restrictive (e.g. 077)."
     rationale: "A permissive umask (e.g. 022) creates files readable by all users. ENS op.acc.3 requires that access to resources is granted with least privilege."
     remediation: "Set UMASK 027 in /etc/login.defs and add 'umask 027' to /etc/profile or /etc/profile.d/umask.sh."
     compliance:
       - ens: "op.acc.3"
-      - ens_nivel: "Básico"
+      - ens_nivel: "Medio"
       - iso_27001: "5.3"
     condition: any
     rules:
@@ -303,43 +303,43 @@ checks:
     rules:
       - 'f:$sshd_config -> r:^\s*KexAlgorithms\s+'
 
-  # op.acc.7 — Acceso remoto
+  # op.acc.6 R9 — Acceso remoto
 
   - id: 30040
-    title: "Ensure SSH AllowTcpForwarding is disabled [op.acc.7] [Medio]"
+    title: "Ensure SSH AllowTcpForwarding is disabled [op.acc.6] [Básico]"
     description: "TCP forwarding through SSH should be disabled."
     rationale: "TCP forwarding can bypass network controls and expose internal services."
     remediation: "Set AllowTcpForwarding no in /etc/ssh/sshd_config."
     compliance:
-      - ens: "op.acc.7"
-      - ens_nivel: "Medio"
-      - iso_27001: "6.7"
+      - ens: "op.acc.6"
+      - ens_nivel: "Básico"
+      - iso_27001: "8.20"
     condition: all
     rules:
       - 'f:$sshd_config -> r:^\s*AllowTcpForwarding\s+no'
 
   - id: 30041
-    title: "Ensure SSH X11Forwarding is disabled [op.acc.7] [Medio]"
+    title: "Ensure SSH X11Forwarding is disabled [op.acc.6] [Básico]"
     description: "X11 forwarding via SSH should be disabled."
     rationale: "X11 forwarding exposes the local display to injection risks."
     remediation: "Set X11Forwarding no in /etc/ssh/sshd_config."
     compliance:
-      - ens: "op.acc.7"
-      - ens_nivel: "Medio"
-      - iso_27001: "6.7"
+      - ens: "op.acc.6"
+      - ens_nivel: "Básico"
+      - iso_27001: "8.20"
     condition: all
     rules:
       - 'f:$sshd_config -> r:^\s*X11Forwarding\s+no'
 
   - id: 30042
-    title: "Ensure SSH agent forwarding is disabled [op.acc.7] [Medio]"
+    title: "Ensure SSH agent forwarding is disabled [op.acc.6] [Básico]"
     description: "SSH agent forwarding must be disabled on servers."
     rationale: "Agent forwarding allows the remote server to use the local SSH agent, meaning a compromised server can use your keys to authenticate elsewhere."
     remediation: "Set AllowAgentForwarding no in /etc/ssh/sshd_config and restart the SSH service."
     compliance:
-      - ens: "op.acc.7"
-      - ens_nivel: "Medio"
-      - iso_27001: "6.7"
+      - ens: "op.acc.6"
+      - ens_nivel: "Básico"
+      - iso_27001: "8.20"
     condition: all
     rules:
       - 'f:$sshd_config -> r:^\s*AllowAgentForwarding\s+no'
@@ -489,7 +489,7 @@ checks:
       - 'c:dpkg -s clamav -> r:Status: install ok'
       - 'c:systemctl is-active wazuh-agent -> r:^active'
 
-  # op.exp.8 — Registro de la actividad de los usuarios
+  # op.exp.8 — Registro de la actividad
 
   - id: 30120
     title: "Ensure auditd is installed [op.exp.8] [Básico]"
@@ -532,9 +532,9 @@ checks:
       - 'f:$audit_conf -> r:^\s*max_log_file\s*=\s*[1-9]'
 
   - id: 30123
-    title: "Ensure audit logs are retained [op.exp.8, op.exp.10] [Medio]"
+    title: "Ensure audit logs are retained [op.exp.8] [Medio]"
     description: "Audit logs must be kept and not automatically deleted."
-    rationale: "ENS op.exp.10 requires protection of activity logs. Deletion undermines forensic capability."
+    rationale: "ENS op.exp.8 requires protection of activity logs. Deletion undermines forensic capability."
     remediation: "Set max_log_file_action = keep_logs in /etc/audit/auditd.conf."
     compliance:
       - ens: "op.exp.8"
@@ -571,29 +571,29 @@ checks:
       - 'c:auditctl -l -> r:-w /usr/bin/sudo'
 
   - id: 30126
-    title: "Ensure a time synchronization service is active [op.exp.8] [Básico]"
+    title: "Ensure a time synchronization service is active [op.exp.8] [Medio]"
     description: "A time synchronization daemon (chronyd, ntpd, or systemd-timesyncd) must be installed and running."
     rationale: "Accurate timestamps are fundamental for audit log integrity and forensic correlation. ENS op.exp.8 requires reliable activity records."
     remediation: "Install and enable chrony: apt install chrony && systemctl enable --now chronyd"
     compliance:
       - ens: "op.exp.8"
-      - ens_nivel: "Básico"
-      - iso_27001: "8.15"
+      - ens_nivel: "Medio"
+      - iso_27001: "8.17"
     condition: any
     rules:
       - 'c:systemctl is-active chronyd -> r:^active'
       - 'c:systemctl is-active ntpd -> r:^active'
       - 'c:systemctl is-active systemd-timesyncd -> r:^active'
 
-  # op.exp.10 — Protección de los registros de actividad
+  # op.exp.8 — Registro de la actividad (R3 retención, R4 control de acceso)
 
   - id: 30130
-    title: "Ensure rsyslog is installed and active [op.exp.10] [Básico]"
+    title: "Ensure rsyslog is installed and active [op.exp.8] [Básico]"
     description: "A syslog service must be installed and running."
-    rationale: "ENS op.exp.10 requires management and protection of system logs."
+    rationale: "ENS op.exp.8 requires management and protection of system logs."
     remediation: "Install rsyslog: apt install rsyslog && systemctl enable --now rsyslog."
     compliance:
-      - ens: "op.exp.10"
+      - ens: "op.exp.8"
       - ens_nivel: "Básico"
       - iso_27001: "8.15"
     condition: any
@@ -602,12 +602,12 @@ checks:
       - 'c:systemctl is-active syslog -> r:^active'
 
   - id: 30131
-    title: "Ensure remote logging is configured [op.exp.10] [Medio]"
+    title: "Ensure remote logging is configured [op.exp.8] [Medio]"
     description: "System logs should be forwarded to a remote log server."
     rationale: "Remote logging ensures logs survive local system compromise or failure."
     remediation: "Configure rsyslog to forward to a remote server (@@remote-host:514)."
     compliance:
-      - ens: "op.exp.10"
+      - ens: "op.exp.8"
       - ens_nivel: "Medio"
       - iso_27001: "8.15"
     condition: any
@@ -640,7 +640,7 @@ checks:
     compliance:
       - ens: "op.mon.1"
       - ens_nivel: "Básico"
-      - iso_27001: "8.16"
+      - iso_27001: "8.20"
     condition: any
     rules:
       - 'c:ufw status -> r:Status: active'
@@ -651,6 +651,7 @@ checks:
   ############################################################
   # mp.com — Protección de las comunicaciones
   ############################################################
+  # Check IDs keep their original ranges; 30320 is mp.s.4 and 30321–30325 are op.exp.2 (RD 311/2022, see #18).
 
   - id: 30300
     title: "Ensure SSH uses strong ciphers [mp.com.2] [Medio]"
@@ -693,79 +694,79 @@ checks:
       - 'f:/etc/dnf/dnf.conf -> r:^\s*gpgcheck\s*=\s*1'
 
   - id: 30320
-    title: "Ensure SYN flood protection is enabled [mp.s.3, mp.com.4] [Básico]"
+    title: "Ensure SYN flood protection is enabled [mp.s.4] [Medio]"
     description: "TCP SYN cookies must be enabled."
-    rationale: "ENS mp.s.3 requires protection against denial of service. SYN cookies mitigate SYN flood attacks."
+    rationale: "ENS mp.s.4 requires protection against denial of service. SYN cookies mitigate SYN flood attacks."
     remediation: "Set net.ipv4.tcp_syncookies = 1 in /etc/sysctl.conf."
     compliance:
-      - ens: "mp.s.3"
-      - ens_nivel: "Básico"
+      - ens: "mp.s.4"
+      - ens_nivel: "Medio"
       - iso_27001: "8.6"
     condition: all
     rules:
       - 'c:sysctl net.ipv4.tcp_syncookies -> r:net.ipv4.tcp_syncookies\s*=\s*1'
 
   - id: 30321
-    title: "Ensure ICMP redirects are not accepted [mp.com.4] [Básico]"
+    title: "Ensure ICMP redirects are not accepted [op.exp.2] [Básico]"
     description: "The system must not accept ICMP redirect messages."
     rationale: "ICMP redirects can route traffic through malicious paths."
     remediation: "Set net.ipv4.conf.all.accept_redirects = 0 in /etc/sysctl.conf."
     compliance:
-      - ens: "mp.com.4"
+      - ens: "op.exp.2"
       - ens_nivel: "Básico"
-      - iso_27001: "8.22"
+      - iso_27001: "8.20"
     condition: all
     rules:
       - 'c:sysctl net.ipv4.conf.all.accept_redirects -> r:net.ipv4.conf.all.accept_redirects\s*=\s*0'
 
   - id: 30322
-    title: "Ensure IPv6 router advertisements are not accepted [mp.com.4] [Básico]"
+    title: "Ensure IPv6 router advertisements are not accepted [op.exp.2] [Básico]"
     description: "The system should not process IPv6 router advertisements."
     rationale: "Rogue router advertisements can redirect IPv6 traffic."
     remediation: "Set net.ipv6.conf.all.accept_ra = 0 in /etc/sysctl.conf."
     compliance:
-      - ens: "mp.com.4"
+      - ens: "op.exp.2"
       - ens_nivel: "Básico"
-      - iso_27001: "8.22"
+      - iso_27001: "8.20"
     condition: all
     rules:
       - 'c:sysctl net.ipv6.conf.all.accept_ra -> r:net.ipv6.conf.all.accept_ra\s*=\s*0'
 
   - id: 30323
-    title: "Ensure reverse path filtering is enabled [mp.com.4] [Básico]"
+    title: "Ensure reverse path filtering is enabled [op.exp.2] [Básico]"
     description: "Reverse path source validation must be enabled (rp_filter = 1)."
     rationale: "Reverse path filtering drops packets whose source address does not match the interface they arrived on, mitigating IP spoofing attacks."
     remediation: "Set net.ipv4.conf.all.rp_filter = 1 in /etc/sysctl.conf and apply with: sysctl -p"
     compliance:
-      - ens: "mp.com.4"
+      - ens: "op.exp.2"
       - ens_nivel: "Básico"
-      - iso_27001: "8.22"
+      - iso_27001: "8.20"
     condition: all
     rules:
       - 'c:sysctl net.ipv4.conf.all.rp_filter -> r:net.ipv4.conf.all.rp_filter\s*=\s*1'
 
   - id: 30324
-    title: "Ensure ICMP broadcast requests are ignored [mp.com.4] [Básico]"
+    title: "Ensure ICMP broadcast requests are ignored [op.exp.2] [Básico]"
     description: "The system must not respond to ICMP broadcast echo requests (Smurf amplification)."
-    rationale: "Responding to broadcast ICMP requests can amplify DoS attacks. ENS mp.s.3 and mp.com.4 require protection against network-level attacks."
+    rationale: "Responding to broadcast ICMP requests can amplify DoS attacks. ENS op.exp.2 requires a minimal, secure-by-default configuration."
     remediation: "Set net.ipv4.icmp_echo_ignore_broadcasts = 1 in /etc/sysctl.conf and apply with: sysctl -p"
     compliance:
-      - ens: "mp.com.4"
+      - ens: "op.exp.2"
       - ens_nivel: "Básico"
-      - iso_27001: "8.22"
+      - iso_27001: "8.20"
     condition: all
     rules:
       - 'c:sysctl net.ipv4.icmp_echo_ignore_broadcasts -> r:net.ipv4.icmp_echo_ignore_broadcasts\s*=\s*1'
 
   - id: 30325
-    title: "Ensure bogus ICMP responses are logged [mp.com.4] [Básico]"
+    title: "Ensure bogus ICMP responses are logged [op.exp.2] [Básico]"
     description: "Martian packets (packets with impossible source addresses) must be logged."
-    rationale: "Logging martian packets helps detect IP spoofing and network scanning attempts, supporting ENS op.exp.8 activity monitoring requirements."
+    rationale: "Logging martian packets helps detect IP spoofing and network scanning attempts, supporting ENS op.exp.8 activity logging requirements."
     remediation: "Set net.ipv4.conf.all.log_martians = 1 in /etc/sysctl.conf and apply with: sysctl -p"
     compliance:
-      - ens: "mp.com.4"
+      - ens: "op.exp.2"
       - ens_nivel: "Básico"
-      - iso_27001: "8.22"
+      - iso_27001: "8.20"
     condition: all
     rules:
       - 'c:sysctl net.ipv4.conf.all.log_martians -> r:net.ipv4.conf.all.log_martians\s*=\s*1'
@@ -775,13 +776,13 @@ checks:
   ############################################################
 
   - id: 30400
-    title: "Ensure shell timeout is configured [mp.eq.2] [Básico]"
+    title: "Ensure shell timeout is configured [mp.eq.2] [Medio]"
     description: "Interactive shell sessions must time out after inactivity."
     rationale: "ENS mp.eq.2 requires workstation locking after a period of inactivity."
     remediation: "Set TMOUT=600 (or lower) in /etc/profile or /etc/profile.d/timeout.sh."
     compliance:
       - ens: "mp.eq.2"
-      - ens_nivel: "Básico"
+      - ens_nivel: "Medio"
       - iso_27001: "8.1"
     condition: any
     rules:
@@ -791,14 +792,15 @@ checks:
   ############################################################
   # mp.info — Protección de la información
   ############################################################
+  # Check IDs keep their original ranges; 30500 is mp.si.2 and 30510 is mp.info.6 (RD 311/2022, see #18).
 
   - id: 30500
-    title: "Ensure disk encryption is in use [mp.info.3] [Medio]"
+    title: "Ensure disk encryption is in use [mp.si.2] [Medio]"
     description: "Sensitive data partitions should use LUKS encryption."
-    rationale: "ENS mp.info.3 requires encryption of sensitive information at rest."
+    rationale: "ENS mp.si.2 requires cryptographic protection of stored information (mp.eq.3 R1 for laptops at category ALTA)."
     remediation: "Use LUKS to encrypt sensitive partitions (cryptsetup luksFormat)."
     compliance:
-      - ens: "mp.info.3"
+      - ens: "mp.si.2"
       - ens_nivel: "Medio"
       - iso_27001: "8.24"
     condition: any
@@ -807,12 +809,12 @@ checks:
       - 'c:dmsetup ls --target crypt -> r:\w'
 
   - id: 30510
-    title: "Ensure a backup solution is installed [mp.info.9] [Básico]"
+    title: "Ensure a backup solution is installed [mp.info.6] [Básico]"
     description: "A backup tool must be present on the system."
-    rationale: "ENS mp.info.9 requires regular backups to ensure recovery capability."
+    rationale: "ENS mp.info.6 requires regular backups to ensure recovery capability."
     remediation: "Install a backup solution such as rsync, Bacula, or Duplicati."
     compliance:
-      - ens: "mp.info.9"
+      - ens: "mp.info.6"
       - ens_nivel: "Básico"
       - iso_27001: "8.13"
     condition: any
@@ -823,44 +825,45 @@ checks:
   ############################################################
   # mp.s — Protección de los servicios
   ############################################################
+  # Check IDs keep their original ranges; 30600–30602 are op.exp.2 (RD 311/2022, see #18).
 
   - id: 30600
-    title: "Ensure Telnet is not installed [mp.s.2] [Básico]"
+    title: "Ensure Telnet is not installed [op.exp.2] [Básico]"
     description: "The telnet client and server must not be installed."
     rationale: "Telnet transmits data in cleartext including credentials. It must not be used."
     remediation: "Remove telnet: apt remove telnet / yum remove telnet."
     compliance:
-      - ens: "mp.s.2"
+      - ens: "op.exp.2"
       - ens_nivel: "Básico"
-      - iso_27001: "8.26"
+      - iso_27001: "8.9"
     condition: none
     rules:
       - 'c:rpm -q telnet -> r:^telnet-'
       - 'c:dpkg -s telnet -> r:Status: install ok installed'
 
   - id: 30601
-    title: "Ensure rsh, rlogin, and rexec are not installed [mp.s.2] [Básico]"
+    title: "Ensure rsh, rlogin, and rexec are not installed [op.exp.2] [Básico]"
     description: "Legacy r-commands must not be installed."
     rationale: "r-commands use cleartext and host-based authentication, both insecure."
     remediation: "Remove rsh-client and rsh-server packages."
     compliance:
-      - ens: "mp.s.2"
+      - ens: "op.exp.2"
       - ens_nivel: "Básico"
-      - iso_27001: "8.26"
+      - iso_27001: "8.9"
     condition: none
     rules:
       - 'c:dpkg -s rsh-client -> r:Status: install ok installed'
       - 'c:rpm -q rsh -> r:^rsh-'
 
   - id: 30602
-    title: "Ensure FTP server is not installed [mp.s.2] [Básico]"
+    title: "Ensure FTP server is not installed [op.exp.2] [Básico]"
     description: "FTP server software (vsftpd, proftpd) must not be installed."
-    rationale: "FTP transmits credentials and data in cleartext. ENS mp.s.2 requires that only secure, necessary services are available."
+    rationale: "FTP transmits credentials and data in cleartext. ENS op.exp.2 requires that only secure, necessary services are available."
     remediation: "Remove FTP servers: apt remove vsftpd proftpd / yum remove vsftpd proftpd"
     compliance:
-      - ens: "mp.s.2"
+      - ens: "op.exp.2"
       - ens_nivel: "Básico"
-      - iso_27001: "8.26"
+      - iso_27001: "8.9"
     condition: none
     rules:
       - 'c:rpm -q vsftpd -> r:^vsftpd-'
@@ -869,18 +872,18 @@ checks:
       - 'c:dpkg -s proftpd -> r:Status: install ok installed'
 
   ############################################################
-  # mp.sw — Protección de las aplicaciones informáticas
+  # op.exp.4 — Mantenimiento y actualizaciones de seguridad (formerly tagged mp.sw.2)
   ############################################################
 
   - id: 30700
-    title: "Ensure automatic security updates are configured [mp.sw.2] [Básico]"
+    title: "Ensure automatic security updates are configured [op.exp.4] [Básico]"
     description: "The system should apply security updates automatically."
-    rationale: "ENS mp.sw.2 requires verification and maintenance of software in service."
+    rationale: "ENS op.exp.4 requires security updates to be applied."
     remediation: "Enable unattended-upgrades (Debian/Ubuntu) or dnf-automatic (RHEL/CentOS)."
     compliance:
-      - ens: "mp.sw.2"
+      - ens: "op.exp.4"
       - ens_nivel: "Básico"
-      - iso_27001: "8.29"
+      - iso_27001: "8.8"
     condition: any
     rules:
       - 'c:systemctl is-active unattended-upgrades -> r:^active'
