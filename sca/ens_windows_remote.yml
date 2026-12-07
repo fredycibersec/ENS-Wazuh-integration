@@ -5,8 +5,9 @@ policy:
   name: "ENS (Esquema Nacional de Seguridad) - Windows Remote (agentless)"
   description: >
     ENS Windows controls evaluated from a Linux Wazuh manager via a registry snapshot
-    collected by tools/collect_registry.py (WinRM or SSH). Mirrors ens_windows.yml check
-    IDs so results appear alongside native Windows SCA results in the dashboard.
+    collected by tools/collect_registry.py (WinRM or SSH). Same checks as ens_windows.yml,
+    numbered 92xxx where ens_windows.yml uses 91xxx (same last three digits): Wazuh
+    rejects a whole policy whose check IDs are already used by another loaded policy.
     Workaround for Wazuh server-side SCA loading issue on Linux managers.
   references:
     - https://www.boe.es/boe/dias/2022/05/03/pdfs/BOE-A-2022-7191.pdf
@@ -26,7 +27,7 @@ checks:
 
   # op.acc.6 — Mecanismo de autenticación: contraseñas (R1)
 
-  - id: 31010
+  - id: 92010
     title: "Ensure minimum password length is 12 or more [op.acc.6] [Básico]"
     description: "Windows password minimum length must be at least 12 characters."
     rationale: "ENS op.acc.6 requires strong password policy. Short passwords are vulnerable to brute force."
@@ -39,7 +40,7 @@ checks:
     rules:
       - 'f:/var/ossec/tmp/ens_windows_snapshot.cfg -> n:MinimumPasswordLength=(\d+) compare >= 12'
 
-  - id: 31011
+  - id: 92011
     title: "Ensure maximum password age is 90 days or less [op.acc.6] [Básico]"
     description: "Password expiration must be set to 90 days or fewer."
     rationale: "Regular password rotation limits exposure of compromised credentials."
@@ -54,7 +55,7 @@ checks:
 
   # op.acc.6 — Mecanismo de autenticación
 
-  - id: 31030
+  - id: 92030
     title: "Ensure account lockout threshold is 5 or fewer attempts [op.acc.6] [Básico]"
     description: "Accounts must be locked after 5 or fewer failed login attempts."
     rationale: "Account lockout limits brute force attacks on user credentials."
@@ -67,7 +68,7 @@ checks:
     rules:
       - 'f:/var/ossec/tmp/ens_windows_snapshot.cfg -> n:LockoutBadCount=(\d+) compare <= 5'
 
-  - id: 31031
+  - id: 92031
     title: "Ensure Windows Firewall is enabled for all profiles [op.mon.1] [Básico]"
     description: "Windows Defender Firewall must be enabled for Domain, Private, and Public profiles."
     rationale: "A host firewall is a fundamental ENS op.mon.1 control for reducing attack surface."
@@ -84,7 +85,7 @@ checks:
 
   # op.exp.6 — Protección frente a código dañino
 
-  - id: 31100
+  - id: 92100
     title: "Ensure Windows Defender Antivirus is enabled [op.exp.6] [Básico]"
     description: "Windows Defender Antivirus real-time protection must be enabled."
     rationale: "ENS op.exp.6 requires protection against malicious code."
@@ -97,7 +98,7 @@ checks:
     rules:
       - 'f:/var/ossec/tmp/ens_windows_snapshot.cfg -> r:DisableAntiSpyware=0'
 
-  - id: 31101
+  - id: 92101
     title: "Ensure Windows Defender real-time protection is enabled [op.exp.6] [Básico]"
     description: "Real-time monitoring must be active in Windows Defender."
     rationale: "Real-time protection is required for active malware detection."
@@ -112,7 +113,7 @@ checks:
 
   # op.exp.8 — Registro de actividad
 
-  - id: 31120
+  - id: 92120
     title: "Ensure Windows Event Log (Security) is enabled [op.exp.8] [Básico]"
     description: "Windows Security Event Log must be enabled and active."
     rationale: "ENS op.exp.8 requires logging of user activity. Windows Security log captures authentication events."
@@ -127,7 +128,7 @@ checks:
 
   # mp.eq.2 — Bloqueo de puesto de trabajo
 
-  - id: 31400
+  - id: 92400
     title: "Ensure screen lock timeout is 15 minutes or less [mp.eq.2] [Medio]"
     description: "The screen saver or lock screen must activate after 15 minutes of inactivity."
     rationale: "ENS mp.eq.2 requires workstation locking after inactivity."
@@ -142,7 +143,7 @@ checks:
 
   # op.exp.4 — Mantenimiento y actualizaciones de seguridad
 
-  - id: 31700
+  - id: 92700
     title: "Ensure Windows automatic updates are enabled [op.exp.4] [Básico]"
     description: "Windows Update must be configured to automatically download and install updates."
     rationale: "ENS op.exp.4 requires software to be kept up to date and verified."
@@ -157,7 +158,7 @@ checks:
 
   # op.acc.6 — Mecanismo de autenticación (cont.)
 
-  - id: 31032
+  - id: 92032
     title: "Ensure Network Level Authentication is required for RDP [op.acc.6] [Básico]"
     description: "Remote Desktop connections must require NLA before the session is established."
     rationale: "NLA authenticates the user before the RDP session is created, preventing pre-authentication attacks and reducing the attack surface."
@@ -170,7 +171,7 @@ checks:
     rules:
       - 'f:/var/ossec/tmp/ens_windows_snapshot.cfg -> r:RDP\.UserAuthentication=1'
 
-  - id: 31033
+  - id: 92033
     title: "Ensure WDigest authentication is disabled [op.acc.6] [Básico]"
     description: "WDigest must be disabled to prevent plaintext credential storage in LSASS memory."
     rationale: "WDigest causes Windows to cache cleartext credentials in memory, enabling credential dumping. ENS op.acc.6 requires secure authentication mechanisms."
@@ -185,7 +186,7 @@ checks:
 
   # op.acc.3 — Segregación de funciones (cont.)
 
-  - id: 31034
+  - id: 92034
     title: "Ensure UAC prompts administrators for consent or credentials [op.acc.3] [Medio]"
     description: "User Account Control must prompt for consent (2) or credentials (1) when elevating privileges."
     rationale: "ENS op.acc.3 requires segregation of functions. UAC prevents privilege escalation without explicit approval."
@@ -200,7 +201,7 @@ checks:
 
   # op.exp.2 — Configuración de seguridad (cont.)
 
-  - id: 31102
+  - id: 92102
     title: "Ensure SMBv1 protocol is disabled [op.exp.2] [Básico]"
     description: "The SMBv1 protocol must be disabled on the system."
     rationale: "SMBv1 contains critical vulnerabilities including EternalBlue (MS17-010). ENS op.exp.2 requires secure system configuration."
@@ -215,7 +216,7 @@ checks:
 
   # op.exp.8 — Registro de actividad (cont.)
 
-  - id: 31121
+  - id: 92121
     title: "Ensure PowerShell Script Block Logging is enabled [op.exp.8] [Básico]"
     description: "PowerShell script block logging must capture all executed script blocks."
     rationale: "Script block logging records executed PowerShell code and is essential for detecting obfuscated malicious scripts. ENS op.exp.8 requires user activity logging."
@@ -228,7 +229,7 @@ checks:
     rules:
       - 'f:/var/ossec/tmp/ens_windows_snapshot.cfg -> r:PowerShell\.ScriptBlockLogging=1'
 
-  - id: 31200
+  - id: 92200
     title: "Ensure Windows Time service syncs from a valid time source [op.exp.8] [Medio]"
     description: "The W32Time service must be configured to use NTP, NT5DS, or AllSync as time source."
     rationale: "Accurate timestamps are required for audit log integrity. ENS op.exp.8 mandates reliable activity records that depend on synchronized time."
@@ -243,7 +244,7 @@ checks:
 
   # op.acc.6 — Nivel Medio
 
-  - id: 31035
+  - id: 92035
     title: "Ensure LSASS runs as Protected Process Light [op.acc.6] [Medio]"
     description: "LSASS must be configured as a Protected Process Light (PPL) to prevent credential dumping."
     rationale: "PPL prevents unprotected processes from reading LSASS memory, blocking tools like Mimikatz."
@@ -256,7 +257,7 @@ checks:
     rules:
       - 'f:/var/ossec/tmp/ens_windows_snapshot.cfg -> r:LSA\.RunAsPPL=1'
 
-  - id: 31036
+  - id: 92036
     title: "Ensure Virtualization Based Security is enabled [op.acc.6] [Medio]"
     description: "Virtualization Based Security (VBS) must be enabled to support Credential Guard."
     rationale: "VBS uses hardware virtualization to isolate credential storage from the OS kernel, preventing credential theft even when the kernel is compromised."
@@ -271,7 +272,7 @@ checks:
 
   # mp.com.2 — Protección de la confidencialidad (cont.)
 
-  - id: 31302
+  - id: 92302
     title: "Ensure RDP uses High or FIPS encryption [mp.com.2] [Medio]"
     description: "Remote Desktop connections must use High (3) or FIPS-compliant (4) encryption level."
     rationale: "ENS mp.com.2 requires confidentiality of communications. Low or client-compatible RDP encryption can be downgraded by an attacker."
