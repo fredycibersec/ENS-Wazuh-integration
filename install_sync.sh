@@ -11,6 +11,10 @@
 #
 #   sudo WAZUH_PASS='xxx' OS_PASS='yyy' bash install_sync.sh
 #
+# TLS is verified (see README "TLS"). Optional overrides, also kept in the cron
+# job: OS_HOST, OS_CA, WAZUH_HOST, WAZUH_CA, WAZUH_CERT, OSD_HOST.
+#   sudo bash install_sync.sh --insecure     # skip verification (not recommended)
+#
 # https://github.com/fredycibersec/ENS-Wazuh-integration
 
 set -euo pipefail
@@ -22,10 +26,20 @@ INSTALL_DIR="/opt/ENS-Wazuh-integration"
 WAZUH_HOST="${WAZUH_HOST:-https://localhost:55000}"
 WAZUH_USER="${WAZUH_USER:-wazuh-wui}"
 WAZUH_PASS="${WAZUH_PASS:-}"
-OS_HOST="${OS_HOST:-https://localhost:9200}"
+OS_HOST="${OS_HOST:-}"     # empty: the sync tool reads it from filebeat.yml (else 127.0.0.1)
 OS_USER="${OS_USER:-admin}"
 OS_PASS="${OS_PASS:-}"
-OSD_HOST="${OSD_HOST:-https://localhost:443}"   # OpenSearch Dashboards
+OSD_HOST="${OSD_HOST:-}"   # OpenSearch Dashboards; empty: same host as the indexer, port 443
+OS_CA="${OS_CA:-}"
+WAZUH_CA="${WAZUH_CA:-}"
+WAZUH_CERT="${WAZUH_CERT:-}"
+ENS_TLS_INSECURE="${ENS_TLS_INSECURE:-}"
+for arg in "$@"; do
+    case "$arg" in
+        --insecure) ENS_TLS_INSECURE=1 ;;
+        *) echo "Unknown option: $arg (only --insecure is supported)" >&2; exit 1 ;;
+    esac
+done
 CRON_FILE="/etc/cron.d/ens-sca-sync"
 LOG_FILE="/var/log/ens-sca-sync.log"
 TAR_SEARCH_PATHS=(/root /home /tmp /var/tmp)
@@ -159,7 +173,7 @@ if [[ -n "$INSTALL_TAR" ]]; then
         if [[ -z "$WAZUH_PASS" || -z "$OS_PASS" ]]; then
             warn "Password file content (relevant lines):"
             echo "$PASSWORDS_CONTENT" | grep -iE "username|password|admin|wazuh-wui|wazuh api" \
-                | sed 's/^/    /' || true
+                | sed -E "s/((password|is):[[:space:]]*).*/\1********/I; s/^/    /" || true
         fi
     fi
 else
@@ -187,24 +201,38 @@ prompt_if_empty OS_PASS    "OpenSearch password (user: ${OS_USER})"
 
 sep "Testing connectivity"
 
-info "Testing Wazuh API at ${WAZUH_HOST}..."
-WAZUH_TOKEN=$(curl -sk -u "${WAZUH_USER}:${WAZUH_PASS}" \
-    -X POST "${WAZUH_HOST}/security/user/authenticate" 2>/dev/null | \
-    $PYTHON -c "import sys,json; d=json.load(sys.stdin); print(d['data']['token'])" 2>/dev/null) || true
+# Everything below runs the sync tool with the same environment the cron job gets
+SYNC_ENV=(WAZUH_HOST="$WAZUH_HOST" WAZUH_USER="$WAZUH_USER" WAZUH_PASS="$WAZUH_PASS"
+          OS_USER="$OS_USER" OS_PASS="$OS_PASS")
+for v in OS_HOST OS_CA WAZUH_CA WAZUH_CERT ENS_TLS_INSECURE; do
+    [[ -n "${!v}" ]] && SYNC_ENV+=("$v=${!v}")
+done
+SYNC_TOOL="${SCRIPT_DIR}/tools/sync_sca_to_opensearch.py"
 
-if [[ -z "$WAZUH_TOKEN" ]]; then
-    error "Cannot authenticate to Wazuh API at ${WAZUH_HOST}. Check WAZUH_HOST / credentials."
+info "TLS verification:"
+env "${SYNC_ENV[@]}" $PYTHON "$SYNC_TOOL" --show-tls 2>/dev/null | sed 's/^/    /'
+[[ "$ENS_TLS_INSECURE" == "1" ]] && warn "TLS verification is OFF (--insecure): credentials could be intercepted"
+
+info "Testing Wazuh API and indexer (TLS verified)..."
+if ! CONN_OUTPUT=$(env "${SYNC_ENV[@]}" $PYTHON "$SYNC_TOOL" --check-connection 2>&1); then
+    echo "$CONN_OUTPUT" | grep -E "ERROR|WARNING" | sed 's/^/    /'
+    error "Connection test failed. Fix the cause above (OS_HOST / OS_CA / WAZUH_CA / credentials), or re-run with --insecure."
 fi
-ok "Wazuh API: authenticated"
+echo "$CONN_OUTPUT" | grep -E "authenticated|cluster status" | sed 's/^[^ ]* *[A-Z]* *//; s/^/    /'
+ok "Wazuh API and indexer reachable"
 
-info "Testing OpenSearch at ${OS_HOST}..."
-OS_STATUS=$(curl -sk -u "${OS_USER}:${OS_PASS}" "${OS_HOST}/_cluster/health" 2>/dev/null | \
-    $PYTHON -c "import sys,json; d=json.load(sys.stdin); print(d.get('status','unknown'))" 2>/dev/null) || true
-
-if [[ -z "$OS_STATUS" || "$OS_STATUS" == "unknown" ]]; then
-    error "Cannot connect to OpenSearch at ${OS_HOST}. Check OS_HOST / credentials."
+# Values for curl (dashboard import): the same CA the sync tool uses
+TLS_LINES=$(env "${SYNC_ENV[@]}" $PYTHON "$SYNC_TOOL" --show-tls 2>/dev/null)
+RESOLVED_OS_HOST=$(echo "$TLS_LINES" | sed -n 's/^Indexer *\(https\?:\/\/[^:]*:[0-9]*\):.*/\1/p')
+RESOLVED_OS_CA=$(echo "$TLS_LINES" | sed -n 's/^Indexer .*: CA \(.*\)$/\1/p')
+if [[ -z "$OSD_HOST" ]]; then
+    OSD_HOST="$(echo "${RESOLVED_OS_HOST:-https://127.0.0.1:9200}" | sed 's/:[0-9]*$//'):443"
 fi
-ok "OpenSearch cluster: ${OS_STATUS}"
+if [[ "$ENS_TLS_INSECURE" == "1" ]]; then
+    CURL_TLS=(-k)
+else
+    CURL_TLS=(--cacert "$RESOLVED_OS_CA")
+fi
 
 # ── 5. Install sync script ─────────────────────────────────────────────────────
 
@@ -220,9 +248,7 @@ ok "Script installed at ${INSTALL_DIR}/tools/sync_sca_to_opensearch.py"
 sep "Running dry-run sync"
 
 info "Fetching SCA checks from Wazuh API (no writes)..."
-DRY_OUTPUT=$(WAZUH_HOST="$WAZUH_HOST" WAZUH_USER="$WAZUH_USER" WAZUH_PASS="$WAZUH_PASS" \
-             OS_HOST="$OS_HOST" OS_USER="$OS_USER" OS_PASS="$OS_PASS" \
-             $PYTHON "${INSTALL_DIR}/tools/sync_sca_to_opensearch.py" --dry-run 2>&1) || {
+DRY_OUTPUT=$(env "${SYNC_ENV[@]}" $PYTHON "${INSTALL_DIR}/tools/sync_sca_to_opensearch.py" --dry-run 2>&1) || {
     warn "Dry-run produced errors:"
     echo "$DRY_OUTPUT" | sed 's/^/    /'
     warn "Continuing anyway — cron will retry once agents have completed their first SCA scan."
@@ -240,9 +266,7 @@ fi
 sep "Running first sync"
 
 info "Indexing SCA check results into OpenSearch..."
-SYNC_OUTPUT=$(WAZUH_HOST="$WAZUH_HOST" WAZUH_USER="$WAZUH_USER" WAZUH_PASS="$WAZUH_PASS" \
-              OS_HOST="$OS_HOST" OS_USER="$OS_USER" OS_PASS="$OS_PASS" \
-              $PYTHON "${INSTALL_DIR}/tools/sync_sca_to_opensearch.py" 2>&1) || true
+SYNC_OUTPUT=$(env "${SYNC_ENV[@]}" $PYTHON "${INSTALL_DIR}/tools/sync_sca_to_opensearch.py" 2>&1) || true
 
 echo "$SYNC_OUTPUT" | sed 's/^/    /'
 
@@ -264,12 +288,7 @@ PYTHON_PATH=$(command -v "$PYTHON")
 cat > "$CRON_FILE" <<CRONEOF
 # ENS SCA → OpenSearch sync — generated by install_sync.sh
 # Polls Wazuh API every 15 minutes and upserts check results into ens-sca-checks
-WAZUH_HOST=${WAZUH_HOST}
-WAZUH_USER=${WAZUH_USER}
-WAZUH_PASS=${WAZUH_PASS}
-OS_HOST=${OS_HOST}
-OS_USER=${OS_USER}
-OS_PASS=${OS_PASS}
+$(printf '%s\n' "${SYNC_ENV[@]}")
 OS_INDEX=ens-sca-checks
 
 */15 * * * * root ${PYTHON_PATH} ${INSTALL_DIR}/tools/sync_sca_to_opensearch.py >> ${LOG_FILE} 2>&1
@@ -289,7 +308,7 @@ if [[ ! -f "$NDJSON" ]]; then
     warn "Dashboard file not found: ${NDJSON} — skipping import"
 else
     info "Importing ${NDJSON} into ${OSD_HOST}..."
-    HTTP_CODE=$(curl -sk -o /tmp/osd_import_response.json -w "%{http_code}" \
+    HTTP_CODE=$(curl -s "${CURL_TLS[@]}" -o /tmp/osd_import_response.json -w "%{http_code}" \
         -u "${OS_USER}:${OS_PASS}" \
         -X POST "${OSD_HOST}/api/saved_objects/_import?overwrite=true" \
         -H "osd-xsrf: true" \
@@ -312,14 +331,15 @@ except:
             cat /tmp/osd_import_response.json | $PYTHON -m json.tool 2>/dev/null | head -30 | sed 's/^/    /'
         fi
     elif [[ "$HTTP_CODE" == "000" ]]; then
-        warn "Could not reach OpenSearch Dashboards at ${OSD_HOST}"
+        warn "Could not reach OpenSearch Dashboards at ${OSD_HOST} (or its certificate did not verify:"
+        warn "set OSD_HOST to the address in the dashboard certificate, e.g. OSD_HOST=https://<dashboard IP>)"
         warn "Import manually: Dashboards → Stack Management → Saved Objects → Import"
         warn "File: dashboards/ens_sca_checks_dashboard.ndjson"
     else
         warn "Dashboard import returned HTTP ${HTTP_CODE}"
         warn "Try manually: Dashboards → Stack Management → Saved Objects → Import"
         info "If your Dashboards port is different, re-run with:"
-        info "  sudo OSD_HOST=https://localhost:5601 bash install_sync.sh"
+        info "  sudo OSD_HOST=https://<dashboard IP>:5601 bash install_sync.sh"
     fi
 fi
 
@@ -341,7 +361,7 @@ echo "  2. Watch sync logs:"
 echo "     tail -f ${LOG_FILE}"
 echo ""
 echo "  3. Verify documents in OpenSearch:"
-echo "     curl -sk -u ${OS_USER}:PASS '${OS_HOST}/ens-sca-checks/_count' | python3 -m json.tool"
+echo "     curl -s --cacert ${RESOLVED_OS_CA:-<root-ca.pem>} -u ${OS_USER}:PASS '${RESOLVED_OS_HOST:-https://127.0.0.1:9200}/ens-sca-checks/_count' | python3 -m json.tool"
 echo ""
 echo "  4. Open the dashboard:"
 echo "     ${OSD_HOST} → Dashboards → ENS — SCA Check-Level Compliance"

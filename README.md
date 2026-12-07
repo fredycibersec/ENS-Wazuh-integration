@@ -47,7 +47,7 @@ ENS covers three control families: **[org]** Organizational, **[op]** Operationa
 | Component | Description |
 |-----------|-------------|
 | **SCA Policies** | YAML policies for Linux and Windows agents that audit system configuration against ENS controls |
-| **Detection Rules** | Custom Wazuh rules tagged with ENS control references |
+| **Detection Rules** | ENS mapping of Wazuh's own rule IDs ([rules/ens_rule_map.json](rules/ens_rule_map.json)) plus a few additive ENS rules; Wazuh's alerts are never overridden ([details](#detection-rules-design)) |
 | **Control Mapping** | Full reference table mapping ENS controls to Wazuh checks and rules |
 | **ISO 27001 Mapping** | Every SCA check and detection rule is also tagged with its equivalent ISO/IEC 27001:2022 Annex A control ([docs/iso27001_mapping.md](docs/iso27001_mapping.md)) |
 | **Dashboards** | OpenSearch dashboards for ENS compliance visualization |
@@ -159,11 +159,39 @@ The installer:
 6. Creates `/etc/cron.d/ens-sca-sync` (runs every 15 minutes as root)
 7. Imports `ens_sca_checks_dashboard.ndjson` into OpenSearch Dashboards
 
-If OpenSearch Dashboards runs on a non-default port:
+If OpenSearch Dashboards runs on a non-default port or host:
 
 ```bash
-sudo OSD_HOST=https://localhost:5601 bash install_sync.sh
+sudo OSD_HOST=https://<dashboard IP>:5601 bash install_sync.sh
 ```
+
+### TLS
+
+Every connection is verified; `-k` / `verify=False` are gone.
+
+| Endpoint | How it is verified | Override |
+|----------|--------------------|----------|
+| Wazuh API (`WAZUH_HOST`, default `https://localhost:55000`) | **Pinned** to the API's own certificate file (`https.cert` in `api.yaml`, default `/var/ossec/api/configuration/ssl/server.crt`). Wazuh creates that self-signed certificate once and never renews it (valid one year), so a CA/expiry check would break after a year; the pin keeps working and still rejects any other certificate. | `WAZUH_CA=<CA bundle>` for a CA-signed API certificate (e.g. remote API); `WAZUH_CERT=<file>` to pin another certificate |
+| Indexer (`OS_HOST`) | Wazuh root CA (`/etc/wazuh-indexer/certs/root-ca.pem`, else `/etc/filebeat/certs/root-ca.pem`), with hostname check. The certificate only lists the IPs/names of Wazuh's `config.yml` (never `localhost`), so the default host is the one Filebeat uses (`/etc/filebeat/filebeat.yml`), else `https://127.0.0.1:9200` (all-in-one). | `OS_HOST=https://<indexer IP>:9200`, `OS_CA=<CA bundle>` |
+| Dashboards import (`OSD_HOST`) | Same CA as the indexer; default host = indexer host, port 443 | `OSD_HOST` |
+
+Wazuh's root CA has no `keyUsage` extension, which Python ≥ 3.13 rejects in its strict
+X.509 mode; the sync tool relaxes only that flag (chain, expiry and hostname are still checked).
+
+```bash
+# What would be used, without connecting
+sudo python3 tools/sync_sca_to_opensearch.py --show-tls
+# Test authentication and TLS for both endpoints
+sudo python3 tools/sync_sca_to_opensearch.py --check-connection
+```
+
+Skipping verification is possible but must be explicit: `--insecure` (sync tool,
+`install_sync.sh`, `deploy_sca_agents.sh`) or `ENS_TLS_INSECURE=1`. The tool then logs a warning on every run.
+
+> **Upgrading from an earlier version:** re-run `sudo bash install_sync.sh`. It tests the
+> TLS connection before installing and stops with the reason if it fails. The cron file it
+> writes no longer pins `OS_HOST=https://localhost:9200` (that name is not in the indexer
+> certificate); it only keeps the overrides you set.
 
 ### Manual setup
 
@@ -207,6 +235,9 @@ sudo tar -xOf ~/wazuh-install-files.tar \
 | `--dry-run` | Fetch data from API but do not write to OpenSearch |
 | `--diagnose` | List agents, show available SCA policies per agent, identify why 0 docs may occur |
 | `--include-manager` | Also sync SCA checks from the manager itself (agent 000) |
+| `--show-tls` | Print the hosts and TLS verification that would be used, and exit |
+| `--check-connection` | Only authenticate to the Wazuh API and read the indexer health |
+| `--insecure` | Do not verify TLS certificates (also `ENS_TLS_INSECURE=1`) |
 
 ```bash
 # Diagnose why 0 documents are indexed
@@ -224,11 +255,15 @@ The automated installer creates `/etc/cron.d/ens-sca-sync`. To edit the schedule
 sudo nano /etc/cron.d/ens-sca-sync
 ```
 
-Default content:
+Default content (credentials and any TLS override you set are written as variables above the schedule line):
 
 ```
 */15 * * * * root python3 /opt/ENS-Wazuh-integration/tools/sync_sca_to_opensearch.py >> /var/log/ens-sca-sync.log 2>&1
 ```
+
+Each run also deletes, for the agents and policies it refreshed, documents of checks that no
+longer exist (for example after the check IDs were renumbered), so the dashboard does not show
+stale results.
 
 Watch the sync log:
 
@@ -390,6 +425,8 @@ sudo python3 tools/sync_sca_to_opensearch.py --diagnose
 | ENS policies not in agent list | Policy not deployed to agent | Follow the group deployment steps above |
 | Only manager (000) has ENS data | No remote agents with ENS | Add `--include-manager` flag |
 | 401 Unauthorized on Wazuh API | Wrong credentials | Check `WAZUH_USER` / `WAZUH_PASS` |
+| `TLS verification failed ... Hostname mismatch` | `OS_HOST` is not a name/IP in the indexer certificate | `OS_HOST=https://<indexer IP from config.yml>:9200` |
+| `TLS verification failed ... Fingerprints did not match` | The API at `WAZUH_HOST` is not the local one, or uses another certificate | `WAZUH_CA=<CA bundle>` or `WAZUH_CERT=<its certificate>` |
 
 ### Dashboard fields missing
 
@@ -414,6 +451,41 @@ sudo bash tests/diagnose_sca.sh admin <opensearch-password>
 
 ---
 
+## Detection rules design
+
+A Wazuh child rule (`<if_sid>`) with no extra condition does not *tag* its parent's alert, it
+**replaces** it: the event loses the original rule ID, its MITRE / PCI DSS / GDPR tags, the
+frequency rules that count the parent (`if_matched_sid`, e.g. 5763, 5720, 5551, 5712) and any
+active response bound to it. Earlier versions of this project did that, and on a real
+wazuh-manager 4.14.11 it relabelled failed SSH passwords, swapped useradd/groupadd/userdel,
+raised nightly log rotation to level 12 and silenced brute-force detection.
+
+So:
+
+- **Stock Wazuh alerts are left untouched.** [rules/ens_rule_map.json](rules/ens_rule_map.json)
+  maps Wazuh rule IDs to ENS controls and ISO 27001; the dashboard finds them by `rule.id`.
+  `python3 tools/ens_rule_map.py --list` prints the mapping, `--write` regenerates the
+  dashboard queries after editing it.
+- **[rules/ens_detection_rules.xml](rules/ens_detection_rules.xml) only adds detections** Wazuh
+  does not have, each with its own condition and all of its parent's groups and MITRE IDs:
+  user added to `wheel`/`admin`/`root`/`docker`/`lxd` (100233, 100234; Wazuh only raises
+  `sudo`), change to `/etc/passwd`, `shadow`, `sudoers` or `sshd_config` (100302), and a
+  log under `/var/log` truncated in place (100340; rotation is not affected).
+- **[tests/ruleset](tests/ruleset)** loads both into a real `wazuh/wazuh-manager` container
+  (CI) and fails if any test log fires a different rule or level than stock Wazuh, apart from
+  those four declared detections. It also loads the SCA policies and fails if Wazuh rejects
+  one for duplicated check IDs.
+
+To filter ENS alerts in Discover: `rule.id: (5716 or 5760 or 5503 ...)` — the per-control
+queries are in the "ENS — Alerts by Control" visualization.
+
+SCA check IDs are 90xxx (`ens_linux`), 91xxx (`ens_windows`) and 92xxx
+(`ens_windows_remote`): Wazuh skips a whole policy whose check IDs are already used by another
+policy loaded on the node, and the previous 30xxx/31xxx ranges overlapped with CIS policies
+shipped with Wazuh (Rocky Linux 8, Amazon Linux 2023, macOS 13, HP-UX).
+
+---
+
 ## ENS Controls Coverage
 
 Every row below is also tagged with its ISO/IEC 27001:2022 Annex A equivalent — see [docs/iso27001_mapping.md](docs/iso27001_mapping.md) for the full ENS ↔ ISO 27001 crosswalk, including the controls that require manual evidence.
@@ -432,14 +504,15 @@ Every row below is also tagged with its ISO/IEC 27001:2022 Annex A equivalent �
 | op.exp | op.exp.4 | Security maintenance and updates | Básico | 8.8 |
 | op.exp | op.exp.5 | Change management | Medio | 8.32 |
 | op.exp | op.exp.6 | Malware protection | Básico | 8.7 |
+| op.exp | op.exp.7 | Incident management | Básico | 5.26 |
 | op.exp | op.exp.8 | Activity logging (clock, retention, log access control) | Básico | 8.15, 8.17 |
+| op.exp | op.exp.9 | Incident management records | Básico | 5.28 |
 | op.mon | op.mon.1 | Intrusion detection | Básico | 8.16, 8.20 |
 | mp.com | mp.com.2 | Confidentiality | Medio | 8.24 |
 | mp.com | mp.com.3 | Integrity and authenticity | Básico | 8.24 |
 | mp.eq | mp.eq.2 | Workstation lock | Medio | 8.1 |
 | mp.si | mp.si.2 | Cryptography (storage) | Medio | 8.24 |
 | mp.info | mp.info.6 | Backups | Básico | 8.13 |
-| mp.s | mp.s.2 | Web services and applications | Básico | 8.26 |
 | mp.s | mp.s.4 | Denial of service protection | Medio | 8.6 |
 
 ### Requires manual evidence
@@ -458,21 +531,26 @@ Every row below is also tagged with its ISO/IEC 27001:2022 Annex A equivalent �
 ```
 ENS-Wazuh-integration/
 ├── sca/
-│   ├── ens_linux.yml                   # SCA policy for Linux agents
-│   └── ens_windows.yml                 # SCA policy for Windows agents
+│   ├── ens_linux.yml                   # SCA policy for Linux agents (check IDs 90xxx)
+│   ├── ens_windows.yml                 # SCA policy for Windows agents (91xxx)
+│   └── ens_windows_remote.yml          # Windows checks from a registry snapshot (92xxx)
 ├── rules/
-│   └── ens_detection_rules.xml         # Custom detection rules with ENS tags
+│   ├── ens_rule_map.json               # Wazuh rule ID → ENS / ISO 27001 mapping
+│   └── ens_detection_rules.xml         # Additive ENS detection rules
 ├── dashboards/
 │   ├── ens_dashboard.ndjson            # Summary dashboard (wazuh-alerts-*)
 │   └── ens_sca_checks_dashboard.ndjson # Check-level dashboard (ens-sca-checks)
 ├── tools/
-│   └── sync_sca_to_opensearch.py       # Wazuh API → OpenSearch bridge
+│   ├── sync_sca_to_opensearch.py       # Wazuh API → OpenSearch bridge
+│   ├── ens_rule_map.py                 # Checks the rule map; writes the dashboard queries
+│   └── collect_registry.py             # Registry snapshot for ens_windows_remote.yml
 ├── docs/
 │   ├── controls_mapping.md             # Full ENS ↔ Wazuh mapping reference
 │   ├── iso27001_mapping.md             # ENS ↔ ISO/IEC 27001:2022 controls crosswalk
 │   └── installation_guide.md          # Detailed installation guide
 ├── tests/
 │   ├── validate_sca.py                 # SCA policy syntax validation script
+│   ├── ruleset/                        # Rules + SCA tested in a real wazuh-manager (CI)
 │   └── diagnose_sca.sh                 # Diagnostic script for missing compliance fields
 ├── install.sh                          # Phase 1: core installer
 ├── install_sync.sh                     # Phase 2: API sync installer

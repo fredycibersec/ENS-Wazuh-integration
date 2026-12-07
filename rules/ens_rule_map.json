@@ -1,0 +1,527 @@
+{
+  "_about": "ENS (RD 311/2022) and ISO/IEC 27001:2022 mapping of Wazuh rule IDs. Stock Wazuh rules are mapped here instead of being re-tagged with child rules, so their alerts, tags, frequency rules and active responses stay intact. source=ens marks the additive rules in rules/ens_detection_rules.xml. Rule IDs and levels are from the Wazuh 4.x ruleset (checked against wazuh-manager 4.14.11 by tests/ruleset/run_ruleset_tests.sh). After editing, run: python3 tools/ens_rule_map.py --write",
+  "wazuh_ruleset": "4.14.11",
+  "rules": [
+    {
+      "id": "5716",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.1",
+        "op.acc.6"
+      ],
+      "iso27001": [
+        "5.16",
+        "8.5"
+      ],
+      "description": "sshd: authentication failed.",
+      "level": 5
+    },
+    {
+      "id": "5760",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.1",
+        "op.acc.6"
+      ],
+      "iso27001": [
+        "5.16",
+        "8.5"
+      ],
+      "description": "sshd: authentication failed.",
+      "level": 5
+    },
+    {
+      "id": "5503",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.1",
+        "op.acc.6"
+      ],
+      "iso27001": [
+        "5.16",
+        "8.5"
+      ],
+      "description": "PAM: User login failed.",
+      "level": 5
+    },
+    {
+      "id": "5715",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.1",
+        "op.acc.6"
+      ],
+      "iso27001": [
+        "5.16",
+        "8.5"
+      ],
+      "description": "sshd: authentication success.",
+      "level": 3
+    },
+    {
+      "id": "5702",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.6",
+        "mp.com.3"
+      ],
+      "iso27001": [
+        "8.5",
+        "8.24"
+      ],
+      "description": "sshd: Reverse lookup error (bad ISP or attack).",
+      "level": 5
+    },
+    {
+      "id": "5710",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.6"
+      ],
+      "iso27001": [
+        "8.5"
+      ],
+      "description": "sshd: Attempt to login using a non-existent user",
+      "level": 5
+    },
+    {
+      "id": "5555",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.2"
+      ],
+      "iso27001": [
+        "5.15"
+      ],
+      "description": "PAM: User changed password.",
+      "level": 3
+    },
+    {
+      "id": "5403",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.3"
+      ],
+      "iso27001": [
+        "5.3"
+      ],
+      "description": "First time user executed sudo.",
+      "level": 4
+    },
+    {
+      "id": "5402",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.3"
+      ],
+      "iso27001": [
+        "5.3"
+      ],
+      "description": "Successful sudo to ROOT executed.",
+      "level": 3
+    },
+    {
+      "id": "5401",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.3"
+      ],
+      "iso27001": [
+        "5.3"
+      ],
+      "description": "Failed attempt to run sudo.",
+      "level": 5
+    },
+    {
+      "id": "5404",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.3"
+      ],
+      "iso27001": [
+        "5.3"
+      ],
+      "description": "Three failed attempts to run sudo",
+      "level": 10
+    },
+    {
+      "id": "5901",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.4"
+      ],
+      "iso27001": [
+        "5.18"
+      ],
+      "description": "New group added to the system.",
+      "level": 8
+    },
+    {
+      "id": "5902",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.4"
+      ],
+      "iso27001": [
+        "5.18"
+      ],
+      "description": "New user added to the system.",
+      "level": 8
+    },
+    {
+      "id": "5903",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.4"
+      ],
+      "iso27001": [
+        "5.18"
+      ],
+      "description": "Group (or user) deleted from the system.",
+      "level": 3
+    },
+    {
+      "id": "5904",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.4"
+      ],
+      "iso27001": [
+        "5.18"
+      ],
+      "description": "Information from the user was changed.",
+      "level": 8
+    },
+    {
+      "id": "2947",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.4",
+        "op.acc.3"
+      ],
+      "iso27001": [
+        "5.18",
+        "5.3"
+      ],
+      "description": "User added to group sudo.",
+      "level": 5
+    },
+    {
+      "id": "2961",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.4",
+        "op.acc.3"
+      ],
+      "iso27001": [
+        "5.18",
+        "5.3"
+      ],
+      "description": "User added to group sudo.",
+      "level": 5
+    },
+    {
+      "id": "100233",
+      "source": "ens",
+      "ens": [
+        "op.acc.4",
+        "op.acc.3"
+      ],
+      "iso27001": [
+        "5.18",
+        "5.3"
+      ]
+    },
+    {
+      "id": "100234",
+      "source": "ens",
+      "ens": [
+        "op.acc.4",
+        "op.acc.3"
+      ],
+      "iso27001": [
+        "5.18",
+        "5.3"
+      ]
+    },
+    {
+      "id": "550",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.3",
+        "op.exp.5"
+      ],
+      "iso27001": [
+        "8.9",
+        "8.32"
+      ],
+      "description": "Integrity checksum changed.",
+      "level": 7
+    },
+    {
+      "id": "554",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.3",
+        "op.exp.5"
+      ],
+      "iso27001": [
+        "8.9",
+        "8.32"
+      ],
+      "description": "File added to the system.",
+      "level": 5
+    },
+    {
+      "id": "100302",
+      "source": "ens",
+      "ens": [
+        "op.exp.3",
+        "op.acc.1",
+        "op.acc.6"
+      ],
+      "iso27001": [
+        "8.9",
+        "5.16",
+        "8.5"
+      ]
+    },
+    {
+      "id": "513",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.6"
+      ],
+      "iso27001": [
+        "8.7"
+      ],
+      "description": "Windows malware detected.",
+      "level": 9
+    },
+    {
+      "id": "521",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.6"
+      ],
+      "iso27001": [
+        "8.7"
+      ],
+      "description": "Possible kernel level rootkit",
+      "level": 11
+    },
+    {
+      "id": "5763",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.7",
+        "op.exp.9"
+      ],
+      "iso27001": [
+        "5.26",
+        "5.28"
+      ],
+      "description": "sshd: brute force trying to get access to the system. Authentication failed.",
+      "level": 10
+    },
+    {
+      "id": "5720",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.7",
+        "op.exp.9"
+      ],
+      "iso27001": [
+        "5.26",
+        "5.28"
+      ],
+      "description": "sshd: Multiple authentication failures.",
+      "level": 10
+    },
+    {
+      "id": "5551",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.7",
+        "op.exp.9"
+      ],
+      "iso27001": [
+        "5.26",
+        "5.28"
+      ],
+      "description": "PAM: Multiple failed logins in a small period of time.",
+      "level": 10
+    },
+    {
+      "id": "5712",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.7",
+        "op.exp.9"
+      ],
+      "iso27001": [
+        "5.26",
+        "5.28"
+      ],
+      "description": "sshd: brute force trying to get access to the system. Non existent user.",
+      "level": 10
+    },
+    {
+      "id": "5703",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.7",
+        "op.exp.9"
+      ],
+      "iso27001": [
+        "5.26",
+        "5.28"
+      ],
+      "description": "sshd: Possible breakin attempt (high number of reverse lookup errors).",
+      "level": 10
+    },
+    {
+      "id": "40112",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.7",
+        "op.exp.9"
+      ],
+      "iso27001": [
+        "5.26",
+        "5.28"
+      ],
+      "description": "Multiple authentication failures followed by a success.",
+      "level": 12
+    },
+    {
+      "id": "40111",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.7",
+        "op.acc.6"
+      ],
+      "iso27001": [
+        "5.26",
+        "8.5"
+      ],
+      "description": "Multiple authentication failures.",
+      "level": 10
+    },
+    {
+      "id": "80702",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.8"
+      ],
+      "iso27001": [
+        "8.15"
+      ],
+      "description": "Auditd: Daemon Start / Resume FAILED.",
+      "level": 10
+    },
+    {
+      "id": "80703",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.8"
+      ],
+      "iso27001": [
+        "8.15"
+      ],
+      "description": "Auditd: Daemon End.",
+      "level": 10
+    },
+    {
+      "id": "592",
+      "source": "wazuh",
+      "ens": [
+        "op.exp.8"
+      ],
+      "iso27001": [
+        "8.15"
+      ],
+      "description": "Log file size reduced.",
+      "level": 8
+    },
+    {
+      "id": "100340",
+      "source": "ens",
+      "ens": [
+        "op.exp.8"
+      ],
+      "iso27001": [
+        "8.15"
+      ]
+    },
+    {
+      "id": "40601",
+      "source": "wazuh",
+      "ens": [
+        "op.mon.1"
+      ],
+      "iso27001": [
+        "8.16"
+      ],
+      "description": "Network scan from same source ip.",
+      "level": 10
+    },
+    {
+      "id": "5104",
+      "source": "wazuh",
+      "ens": [
+        "op.mon.1"
+      ],
+      "iso27001": [
+        "8.16"
+      ],
+      "description": "Interface entered in promiscuous(sniffing) mode.",
+      "level": 8
+    },
+    {
+      "id": "5752",
+      "source": "wazuh",
+      "ens": [
+        "mp.com.2",
+        "op.acc.6"
+      ],
+      "iso27001": [
+        "8.24",
+        "8.5"
+      ],
+      "description": "sshd: Client did not offer an acceptable key exchange method.",
+      "level": 2,
+      "note": "Level 2 in stock Wazuh: below the default log_alert_level (3), so not indexed unless you lower it."
+    },
+    {
+      "id": "5753",
+      "source": "wazuh",
+      "ens": [
+        "mp.com.2",
+        "op.acc.6"
+      ],
+      "iso27001": [
+        "8.24",
+        "8.5"
+      ],
+      "description": "sshd: could not negotiate with client, no matching cipher.",
+      "level": 2,
+      "note": "Level 2 in stock Wazuh: below the default log_alert_level (3), so not indexed unless you lower it."
+    },
+    {
+      "id": "5759",
+      "source": "wazuh",
+      "ens": [
+        "mp.com.2",
+        "op.acc.6"
+      ],
+      "iso27001": [
+        "8.24",
+        "8.5"
+      ],
+      "description": "sshd: could not negotiate with client, no matching mac.",
+      "level": 2,
+      "note": "Level 2 in stock Wazuh: below the default log_alert_level (3), so not indexed unless you lower it."
+    }
+  ]
+}
