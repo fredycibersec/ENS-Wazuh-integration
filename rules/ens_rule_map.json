@@ -97,6 +97,18 @@
       "level": 3
     },
     {
+      "id": "5403",
+      "source": "wazuh",
+      "ens": [
+        "op.acc.3"
+      ],
+      "iso27001": [
+        "5.3"
+      ],
+      "description": "First time user executed sudo.",
+      "level": 4
+    },
+    {
       "id": "5402",
       "source": "wazuh",
       "ens": [

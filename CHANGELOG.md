@@ -2,6 +2,71 @@
 
 ## [Unreleased]
 
+### Changed — Wazuh review (rules, SCA check IDs, TLS)
+
+Breaking changes; see "Upgrading" below. Every point was checked against the Wazuh 4.14.11
+ruleset and source, and on a real `wazuh/wazuh-manager:4.14.11` (`tests/ruleset`, now in CI).
+
+- **Detection rules no longer override Wazuh alerts.** The old rules were `<if_sid>` children
+  with no condition, so they replaced their parent's alert, and most parents were wrong. On
+  wazuh-manager 4.14.11 this, among others: relabelled every failed SSH password (5760) as
+  "Weak SSH cipher" and stopped brute-force rule 5763; turned "non-existent user" (5710) into
+  100203 and stopped 5712; reported `useradd` as "account deleted", `groupadd` as "user created"
+  and `userdel` as "account modified"; turned every PAM session opened into "SSH authentication
+  failure"; raised nightly log rotation (591) to level 12; dropped auditd "daemon end" from
+  level 10 to 3 and made every audit record a level-3 alert. Now:
+  - `rules/ens_rule_map.json` maps Wazuh's own rule IDs to ENS controls and ISO 27001 (parents as
+    corrected in the review, e.g. 5716/5760/5503 auth failure, 5402/5401 sudo, 5902/5903/5904
+    accounts, 513/521 malware, 5763/5720/5551/40112 brute force, 80703 auditd stop, 592 log
+    truncated, 40601 scan, 5752/5753/5759 SSH crypto). Their alerts are untouched.
+  - `rules/ens_detection_rules.xml` keeps only additive detections with their own condition and
+    all of their parent's groups and MITRE IDs: **100233/100234** (new: user added to
+    wheel/admin/root/docker/lxd via usermod/gpasswd; Wazuh only raises sudo), **100302**
+    (critical file changed) and **100340** (log under `/var/log` truncated; 592 only, rotation
+    no longer matches).
+  - Removed: 100200–100203, 100210, 100220, 100221, 100230–100232, 100300, 100301, 100310,
+    100320, 100321, 100330, 100331, 100400, 100401, 100500, 100600, 100601. Their mapping is in
+    `rules/ens_rule_map.json`. 100600/100601 ("service started/stopped", on Wazuh's own 502/503)
+    have no replacement: Wazuh has no rule for systemd service start/stop, only for failures;
+    mp.s.2 is no longer covered by rules.
+  - The summary dashboard finds ENS alerts by `rule.id` (generated with
+    `tools/ens_rule_map.py --write`) instead of `rule.groups: ENS_*`; "Alerts by Control Family"
+    is now "Alerts by Control", one bar per ENS control.
+- **SCA check IDs renumbered** (same last three digits): `ens_linux` 30xxx → **90xxx**,
+  `ens_windows` 31xxx → **91xxx**, `ens_windows_remote` 31xxx → **92xxx**. Wazuh skips a whole
+  policy whose check IDs another loaded policy already uses: `ens_linux` overlapped with CIS
+  Rocky Linux 8 (5 IDs), macOS 13 and HP-UX (23); `ens_windows` with CIS Amazon Linux 2023 (14);
+  `ens_windows_remote` reused all 18 `ens_windows` IDs and `install.sh` loads both. On the
+  wazuh-manager image (Amazon Linux 2023) both Windows policies were skipped. No ID in the new
+  ranges is used by any policy bundled with Wazuh 4.14.11 or `main`. CI checks duplicates across
+  files. Mapping tables above and in the docs use the new IDs.
+- **TLS is verified.** `verify=False`, `curl -k` and the suppressed warnings are gone from the sync
+  tool, `install_sync.sh`, `deploy_sca_agents.sh` and `tests/diagnose_sca.sh`:
+  - Wazuh API: pinned to its own certificate (`https.cert` in `api.yaml`), because Wazuh's
+    self-signed API certificate is never renewed and expires after a year; `WAZUH_CA` for a
+    CA-signed one.
+  - Indexer: Wazuh root CA (`/etc/wazuh-indexer/certs/root-ca.pem` or
+    `/etc/filebeat/certs/root-ca.pem`) with hostname check. Default host from `filebeat.yml`,
+    else `https://127.0.0.1:9200` — the certificate never lists `localhost`.
+  - `--insecure` / `ENS_TLS_INSECURE=1` to skip verification explicitly. New sync tool flags
+    `--show-tls` and `--check-connection`.
+- Sync tool: deletes documents of checks that no longer exist for the agent/policy pairs it
+  refreshed; stops logging the first characters of passwords. `install_sync.sh` masks passwords
+  when it shows the tar lines it could not parse. `deploy_sca_agents.sh` passes the API password
+  to curl on stdin instead of embedding it in Python source.
+
+#### Upgrading
+1. Copy the new `rules/ens_detection_rules.xml` and SCA policies (`sudo bash install.sh`, or by
+   hand) and restart the manager. Agents get the renumbered policies through their groups
+   (`sudo bash deploy_sca_agents.sh`).
+2. Re-import `dashboards/ens_dashboard.ndjson` (overwrite).
+3. Saved searches, alerts or reports on `rule.groups: ENS_*` / `ISO27001_*` or on rule IDs
+   100200–100601 must use the Wazuh rule IDs in `rules/ens_rule_map.json`
+   (`python3 tools/ens_rule_map.py --list`). Anything filtering on SCA check IDs 30xxx/31xxx
+   must use 90xxx/91xxx/92xxx.
+4. Re-run `sudo bash install_sync.sh`: it tests TLS before installing and rewrites the cron job
+   without the old `OS_HOST=https://localhost:9200`.
+
 ### Changed
 - **ENS control IDs, levels and ISO tags aligned with RD 311/2022 Anexo II** (#18). Several tags used
   RD 3/2010 numbering. Saved searches, alerts and reports that filter on the old values need updating:
