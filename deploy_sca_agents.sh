@@ -17,6 +17,12 @@
 #   --dry-run      Show what would be done without making changes
 #   --force-scan   Force an immediate SCA scan on all assigned agents
 #   --no-assign    Create groups and files only; skip agent assignment
+#   --insecure     Do not verify the Wazuh API certificate (not recommended)
+#
+# TLS: the API certificate is pinned to the one in api.yaml (default
+# /var/ossec/api/configuration/ssl/server.crt), which survives the expiry of
+# Wazuh's one-year self-signed certificate. Set WAZUH_CA=<CA bundle> for a
+# CA-signed API certificate, or WAZUH_CERT=<file> to pin another one.
 #
 # https://github.com/fredycibersec/ENS-Wazuh-integration
 
@@ -35,6 +41,7 @@ GROUP_WINDOWS="ens-windows"
 DRY_RUN=false
 FORCE_SCAN=false
 NO_ASSIGN=false
+ENS_TLS_INSECURE="${ENS_TLS_INSECURE:-}"
 
 # ── Parse arguments ────────────────────────────────────────────────────────────
 
@@ -43,6 +50,7 @@ for arg in "$@"; do
     --dry-run)    DRY_RUN=true ;;
     --force-scan) FORCE_SCAN=true ;;
     --no-assign)  NO_ASSIGN=true ;;
+    --insecure)   ENS_TLS_INSECURE=1 ;;
     *) echo "Unknown option: $arg"; exit 1 ;;
   esac
 done
@@ -155,30 +163,47 @@ fi
 
 # ── Wazuh API helpers ──────────────────────────────────────────────────────────
 
+# curl TLS options for the Wazuh API: CA (WAZUH_CA), or the API certificate
+# pinned by public key (-k only skips the chain/expiry check; curl still
+# rejects any key other than the pinned one), or --insecure.
+API_TLS=()
+if [[ "$ENS_TLS_INSECURE" == "1" ]]; then
+    warn "TLS verification of the Wazuh API is OFF (--insecure)"
+    API_TLS=(-k)
+elif [[ -n "${WAZUH_CA:-}" ]]; then
+    API_TLS=(--cacert "$WAZUH_CA")
+else
+    API_CERT="${WAZUH_CERT:-$(python3 "${SCRIPT_DIR}/tools/sync_sca_to_opensearch.py" --show-tls 2>/dev/null \
+                               | sed -n 's/^Wazuh API .*: pinned to //p')}"
+    API_CERT="${API_CERT:-/var/ossec/api/configuration/ssl/server.crt}"
+    command -v openssl &>/dev/null || error "openssl is required to pin the API certificate (or set WAZUH_CA / use --insecure)."
+    API_PIN=$(openssl x509 -in "$API_CERT" -pubkey -noout 2>/dev/null | openssl pkey -pubin -outform der 2>/dev/null \
+              | openssl dgst -sha256 -binary | base64) || true
+    [[ -n "$API_PIN" && -r "$API_CERT" ]] || error "Cannot read the API certificate ${API_CERT} (run as root, or set WAZUH_CERT / WAZUH_CA, or use --insecure)."
+    API_TLS=(-k --pinnedpubkey "sha256//${API_PIN}")
+    info "Wazuh API certificate pinned to ${API_CERT}"
+fi
+
 api_token() {
-    python3 -c "
-import urllib.request, urllib.error, json, base64, ssl
-ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
-creds = base64.b64encode(b'${WAZUH_USER}:${WAZUH_PASS}').decode()
-req = urllib.request.Request('${WAZUH_HOST}/security/user/authenticate',
-    method='POST', headers={'Authorization': 'Basic ' + creds})
-try:
-    r = urllib.request.urlopen(req, context=ctx, timeout=10)
-    print(json.load(r)['data']['token'])
-except urllib.error.HTTPError as e:
-    import sys; sys.stderr.write(f'401: check WAZUH_USER / WAZUH_PASS\n'); sys.exit(1)
-" 2>/dev/null
+    # Credentials go through stdin (curl -K -): not in the process list, and
+    # no shell/Python quoting of the password.
+    local esc_user esc_pass
+    esc_user=$(printf '%s' "$WAZUH_USER" | sed 's/[\\"]/\\&/g')
+    esc_pass=$(printf '%s' "$WAZUH_PASS" | sed 's/[\\"]/\\&/g')
+    printf 'user = "%s:%s"\n' "$esc_user" "$esc_pass" | \
+        curl -s --fail "${API_TLS[@]}" -K - -X POST "${WAZUH_HOST}/security/user/authenticate" | \
+        python3 -c "import sys, json; print(json.load(sys.stdin)['data']['token'])" 2>/dev/null
 }
 
 api_get() {
     local token="$1" path="$2" params="${3:-}"
-    curl -sk -H "Authorization: Bearer ${token}" \
+    curl -s "${API_TLS[@]}" -H "Authorization: Bearer ${token}" \
         "${WAZUH_HOST}${path}${params:+?}${params}" 2>/dev/null
 }
 
 sep "Connecting to Wazuh API"
 
-TOKEN=$(api_token) || error "Authentication failed. Check WAZUH_USER / WAZUH_PASS."
+TOKEN=$(api_token) || error "Authentication failed. Check WAZUH_USER / WAZUH_PASS, or the TLS settings (WAZUH_CERT / WAZUH_CA, --insecure)."
 ok "Authenticated as ${WAZUH_USER}"
 
 # ── Fetch active agents ────────────────────────────────────────────────────────
