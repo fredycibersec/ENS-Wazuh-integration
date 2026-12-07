@@ -15,7 +15,7 @@
 set -euo pipefail
 
 WAZUH_DIR="/var/ossec"
-OS_HOST="https://localhost:9200"
+OS_HOST="${OS_HOST:-}"   # empty: same resolution as the sync tool (filebeat.yml, else 127.0.0.1)
 OS_USER="${1:-}"
 OS_PASS="${2:-}"
 
@@ -113,10 +113,25 @@ if [[ -z "$OS_USER" ]]; then
   warn "No OpenSearch credentials provided — skipping OpenSearch checks"
   info "Re-run with: sudo bash $0 <user> <password>"
 else
-  CURL_BASE="curl -sk -u ${OS_USER}:${OS_PASS}"
+  # Same host and CA as tools/sync_sca_to_opensearch.py (OS_HOST / OS_CA /
+  # ENS_TLS_INSECURE=1 override them)
+  TLS_LINES=$(python3 "$(dirname "$0")/../tools/sync_sca_to_opensearch.py" --show-tls 2>/dev/null || true)
+  [[ -n "$OS_HOST" ]] || OS_HOST=$(echo "$TLS_LINES" | sed -n 's/^Indexer *\(https\?:\/\/[^ ]*\): .*/\1/p')
+  OS_HOST="${OS_HOST:-https://127.0.0.1:9200}"
+  OS_CA_USED=$(echo "$TLS_LINES" | sed -n 's/^Indexer .*: CA \(.*\)$/\1/p')
+  if [[ "${ENS_TLS_INSECURE:-}" == "1" ]]; then
+    OS_TLS=(-k)
+  elif [[ -n "$OS_CA_USED" && -r "$OS_CA_USED" ]]; then
+    OS_TLS=(--cacert "$OS_CA_USED")
+  else
+    OS_TLS=()
+    warn "Wazuh root CA not found: set OS_CA=<root-ca.pem> (or ENS_TLS_INSECURE=1)"
+  fi
+  info "Indexer: ${OS_HOST} (TLS: ${OS_TLS[*]:-system CAs})"
+  os_curl() { curl -s "${OS_TLS[@]}" -u "${OS_USER}:${OS_PASS}" "$@"; }
 
   # 5a. Any ENS SCA summary events?
-  SUMMARY=$($CURL_BASE "${OS_HOST}/wazuh-alerts-*/_count" \
+  SUMMARY=$(os_curl "${OS_HOST}/wazuh-alerts-*/_count" \
     -H 'Content-Type: application/json' \
     -d '{"query":{"term":{"data.sca.policy_id":"ens_linux"}}}' 2>/dev/null || echo '{"count":0}')
   COUNT=$(echo "$SUMMARY" | grep -oP '"count":\K[0-9]+' || echo "0")
@@ -127,7 +142,7 @@ else
   fi
 
   # 5b. Any ENS check events with compliance fields?
-  CHECK_DOC=$($CURL_BASE "${OS_HOST}/wazuh-alerts-*/_search" \
+  CHECK_DOC=$(os_curl "${OS_HOST}/wazuh-alerts-*/_search" \
     -H 'Content-Type: application/json' \
     -d '{"size":1,"_source":["data.sca.check.compliance","data.sca.policy_id","timestamp"],"query":{"bool":{"must":[{"term":{"data.sca.policy_id":"ens_linux"}},{"exists":{"field":"data.sca.check.result"}}]}}}' 2>/dev/null || echo '{"hits":{"total":{"value":0}}}')
   CHECK_COUNT=$(echo "$CHECK_DOC" | grep -oP '"value":\K[0-9]+' | head -1 || echo "0")
@@ -157,7 +172,7 @@ if hits:
   fi
 
   # 5c. Field mapping for ENS compliance fields
-  MAPPING=$($CURL_BASE "${OS_HOST}/wazuh-alerts-*/_mapping" 2>/dev/null | \
+  MAPPING=$(os_curl "${OS_HOST}/wazuh-alerts-*/_mapping" 2>/dev/null | \
     python3 -c "
 import sys, json
 try:
