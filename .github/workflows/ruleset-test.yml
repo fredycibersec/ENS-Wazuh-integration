@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Loads rules/ and sca/ into a real wazuh-manager and checks that they do not
+# change what stock Wazuh reports (tests/ruleset/run_ruleset_tests.sh).
+name: Wazuh ruleset test
+
+on:
+  pull_request:
+  push:
+    branches: [main, wazuh-4.x]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ruleset-test:
+    name: ruleset-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["wazuh/wazuh-manager:4.14.11"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run tests/ruleset/run_ruleset_tests.sh
+        run: tests/ruleset/run_ruleset_tests.sh "${{ matrix.image }}"
