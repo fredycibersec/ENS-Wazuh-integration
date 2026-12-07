@@ -129,7 +129,7 @@
   "log": "Dec  8 10:00:00 srv1 gpasswd[3337]: user bob added by root to group wheel",
   "location": "/var/log/auth.log",
   "expect": {
-   "ens": "100233",
+   "ens": "100234",
    "parent": "2960"
   }
  },
@@ -138,7 +138,7 @@
   "log": "Dec  8 10:00:00 srv1 gpasswd[3337]: user bob added by root to group docker",
   "location": "/var/log/auth.log",
   "expect": {
-   "ens": "100233",
+   "ens": "100234",
    "parent": "2960"
   }
  },
