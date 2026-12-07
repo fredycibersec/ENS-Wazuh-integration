@@ -26,25 +26,28 @@ trap cleanup EXIT
 wexec() { docker exec "${NAME}" "$@"; }
 
 wait_ready() {
+  # wazuh-control status exits non-zero when an optional daemon (e.g. clusterd)
+  # is stopped, so grep its output inside the container instead of piping it
+  # through this script's pipefail.
   for _ in $(seq 1 90); do
-    if wexec /var/ossec/bin/wazuh-control status 2>/dev/null | grep -q "wazuh-analysisd is running" &&
-       wexec test -S /var/ossec/queue/sockets/logtest; then
+    if wexec sh -c '/var/ossec/bin/wazuh-control status 2>/dev/null | grep -q "wazuh-analysisd is running" &&
+                    test -S /var/ossec/queue/sockets/logtest'; then
       sleep 5
       return 0
     fi
     sleep 2
   done
   echo "wazuh-manager did not become ready" >&2
+  wexec sh -c '/var/ossec/bin/wazuh-control status' >&2 || true
   wexec tail -n 50 /var/ossec/logs/ossec.log >&2 || true
   return 1
 }
 
 restart_manager() {
-  wexec /var/ossec/bin/wazuh-control restart >/dev/null 2>&1 || {
-    echo "wazuh-control restart failed (invalid rules?)" >&2
-    wexec tail -n 50 /var/ossec/logs/ossec.log >&2
-    return 1
-  }
+  # Exit code ignored on purpose (optional daemons); wait_ready fails, with the
+  # log, if analysisd does not come back (e.g. invalid rules).
+  wexec /var/ossec/bin/wazuh-control restart >/dev/null 2>&1 || true
+  sleep 5
   wait_ready
 }
 
