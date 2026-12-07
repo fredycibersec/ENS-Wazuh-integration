@@ -1,0 +1,214 @@
+[
+ {
+  "name": "ssh_failed_password_x10",
+  "log": "Dec  8 10:00:00 srv1 sshd[1234]: Failed password for root from 203.0.113.5 port 4242 ssh2",
+  "location": "/var/log/auth.log",
+  "expect": "same",
+  "repeat": 10
+ },
+ {
+  "name": "ssh_invalid_user_x10",
+  "log": "Dec  8 10:00:00 srv1 sshd[1234]: Invalid user admin from 203.0.113.6 port 4243",
+  "location": "/var/log/auth.log",
+  "expect": "same",
+  "repeat": 10
+ },
+ {
+  "name": "ssh_accepted",
+  "log": "Dec  8 10:00:00 srv1 sshd[1234]: Accepted password for alice from 192.0.2.10 port 5000 ssh2",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "ssh_reverse_mapping_x8",
+  "log": "Dec  8 10:00:00 srv1 sshd[1234]: reverse mapping checking getaddrinfo for host.example.net [203.0.113.7] failed - POSSIBLE BREAK-IN ATTEMPT!",
+  "location": "/var/log/auth.log",
+  "expect": "same",
+  "repeat": 8
+ },
+ {
+  "name": "ssh_pam_auth_failure_x10",
+  "log": "Dec  8 10:00:00 srv1 sshd[1234]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.8  user=root",
+  "location": "/var/log/auth.log",
+  "expect": "same",
+  "repeat": 10
+ },
+ {
+  "name": "pam_session_opened",
+  "log": "Dec  8 10:00:00 srv1 sshd[1234]: pam_unix(sshd:session): session opened for user alice(uid=1000) by (uid=0)",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "pam_session_opened_cron",
+  "log": "Dec  8 10:00:00 srv1 CRON[4321]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "passwd_changed",
+  "log": "Dec  8 10:00:00 srv1 passwd[2222]: pam_unix(passwd:chauthtok): password changed for alice",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "sudo_success",
+  "log": "Dec  8 10:00:00 srv1 sudo:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/id",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "sudo_three_failures",
+  "log": "Dec  8 10:00:00 srv1 sudo:    alice : 3 incorrect password attempts ; TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/id",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "sudo_pam_auth_failure_x10",
+  "log": "Dec  8 10:00:00 srv1 sudo: pam_unix(sudo:auth): authentication failure; logname=alice uid=1000 euid=0 tty=/dev/pts/0 ruser=alice rhost=  user=alice",
+  "location": "/var/log/auth.log",
+  "expect": "same",
+  "repeat": 10
+ },
+ {
+  "name": "useradd",
+  "log": "Dec  8 10:00:00 srv1 useradd[3333]: new user: name=bob, UID=1001, GID=1001, home=/home/bob, shell=/bin/bash, from=/dev/pts/0",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "groupadd",
+  "log": "Dec  8 10:00:00 srv1 groupadd[3334]: new group: name=devs, GID=1002",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "userdel",
+  "log": "Dec  8 10:00:00 srv1 userdel[3335]: delete user 'bob'",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "usermod_change",
+  "log": "Dec  8 10:00:00 srv1 usermod[3338]: change user 'bob' shell from '/bin/bash' to '/bin/zsh'",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "usermod_add_wheel",
+  "log": "Dec  8 10:00:00 srv1 usermod[3336]: add 'bob' to group 'wheel'",
+  "location": "/var/log/auth.log",
+  "expect": {
+   "ens": "100233",
+   "parent": "2946"
+  }
+ },
+ {
+  "name": "usermod_add_shadow_wheel",
+  "log": "Dec  8 10:00:00 srv1 usermod[3336]: add 'bob' to shadow group 'wheel'",
+  "location": "/var/log/auth.log",
+  "expect": {
+   "ens": "100233",
+   "parent": "2946"
+  }
+ },
+ {
+  "name": "usermod_add_sudo",
+  "log": "Dec  8 10:00:00 srv1 usermod[3336]: add 'bob' to group 'sudo'",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "usermod_add_users",
+  "log": "Dec  8 10:00:00 srv1 usermod[3336]: add 'bob' to group 'users'",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "gpasswd_add_wheel",
+  "log": "Dec  8 10:00:00 srv1 gpasswd[3337]: user bob added by root to group wheel",
+  "location": "/var/log/auth.log",
+  "expect": {
+   "ens": "100234",
+   "parent": "2960"
+  }
+ },
+ {
+  "name": "gpasswd_add_docker",
+  "log": "Dec  8 10:00:00 srv1 gpasswd[3337]: user bob added by root to group docker",
+  "location": "/var/log/auth.log",
+  "expect": {
+   "ens": "100234",
+   "parent": "2960"
+  }
+ },
+ {
+  "name": "gpasswd_add_sudo",
+  "log": "Dec  8 10:00:00 srv1 gpasswd[3337]: user bob added by root to group sudo",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "log_rotated",
+  "log": "ossec: File rotated (inode changed): '/var/log/syslog'.",
+  "location": "wazuh-logcollector",
+  "expect": "same"
+ },
+ {
+  "name": "log_truncated_var_log",
+  "log": "ossec: File size reduced (inode remained): '/var/log/auth.log'.",
+  "location": "wazuh-logcollector",
+  "expect": {
+   "ens": "100340",
+   "parent": "592"
+  }
+ },
+ {
+  "name": "log_truncated_other",
+  "log": "ossec: File size reduced (inode remained): '/opt/app/app.log'.",
+  "location": "wazuh-logcollector",
+  "expect": "same"
+ },
+ {
+  "name": "auditd_daemon_end",
+  "log": "type=DAEMON_END msg=audit(1733650000.123:456): op=terminate auid=0 pid=1 subj=unconfined res=success",
+  "location": "/var/log/audit/audit.log",
+  "expect": "same"
+ },
+ {
+  "name": "auditd_syscall",
+  "log": "type=SYSCALL msg=audit(1733650001.123:457): arch=c000003e syscall=59 success=yes exit=0 a0=1 a1=2 a2=3 a3=4 items=2 ppid=1 pid=2 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=1 comm=\"id\" exe=\"/usr/bin/id\" key=(null)",
+  "location": "/var/log/audit/audit.log",
+  "expect": "same"
+ },
+ {
+  "name": "promiscuous_mode",
+  "log": "Dec  8 10:00:00 srv1 kernel: [12345.678901] device eth0 entered promiscuous mode",
+  "location": "/var/log/messages",
+  "expect": "same"
+ },
+ {
+  "name": "systemd_failed_state",
+  "log": "Dec  8 10:00:00 srv1 systemd[1]: Unit nginx.service entered failed state.",
+  "location": "/var/log/messages",
+  "expect": "same"
+ },
+ {
+  "name": "ssh_no_matching_cipher",
+  "log": "Dec  8 10:00:00 srv1 sshd[999]: Unable to negotiate with 203.0.113.9 port 5555: no matching cipher found. Their offer: aes128-cbc,3des-cbc [preauth]",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "ssh_no_matching_kex",
+  "log": "Dec  8 10:00:00 srv1 sshd[999]: Unable to negotiate with 203.0.113.9 port 5555: no matching key exchange method found. Their offer: diffie-hellman-group1-sha1 [preauth]",
+  "location": "/var/log/auth.log",
+  "expect": "same"
+ },
+ {
+  "name": "wazuh_agent_started",
+  "log": "ossec: Agent started: 'agent1->any'.",
+  "location": "wazuh-agentd",
+  "expect": "same"
+ }
+]

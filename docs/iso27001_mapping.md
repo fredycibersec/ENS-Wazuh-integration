@@ -58,10 +58,12 @@ that is a real version difference, not a bug in either one.
 ## Controls with automated SCA checks / detection rules
 
 These are the ENS controls this project already audits via SCA policies
-and/or `rules/ens_detection_rules.xml`. Each SCA check now carries an
-`iso_27001` compliance tag, and each detection rule carries an
-`ISO27001_<control>` group, alongside the existing `ens` / `ENS_<control>`
-tags.
+and/or detection rules. Each SCA check carries an `iso_27001` compliance tag
+next to its `ens` tag. For detection, Wazuh's own rules are mapped to ENS and
+ISO 27001 in `rules/ens_rule_map.json` (their alerts are not re-tagged, see
+README "Detection rules design"); only the additive rules in
+`rules/ens_detection_rules.xml` carry `ENS_<control>` / `ISO27001_<control>`
+groups.
 
 | ENS Control | Description | ISO 27001:2022 (Anexo A) tagged | SCA/Rules |
 |---|---|---|---|
@@ -84,7 +86,6 @@ tags.
 | **mp.eq.2** | Bloqueo de puesto de trabajo | 8.1 User endpoint devices | SCA |
 | **mp.si.2** | Criptografía | 8.24 Use of cryptography | SCA |
 | **mp.info.6** | Copias de seguridad | 8.13 Information backup | SCA |
-| **mp.s.2** | Protección de servicios y aplicaciones web | 8.26 Application security requirements | Rules |
 | **mp.s.4** | Protección frente a la denegación de servicio | 8.6 Capacity management | SCA |
 
 ## Controls requiring manual evidence (both frameworks)
@@ -119,7 +120,7 @@ ISO controls; the most representative is listed first.
 | mp.per.4 | Formación | 6.3 Information security awareness, education and training |
 | mp.per.5 | Personal alternativo | 8.14 Redundancy of information processing facilities |
 | mp.si.1 | Marcado de soportes | 5.13 Labelling of information; 7.10 Storage media |
-| mp.si.2 | Criptografía (removable media; disk encryption is checked by 30500) | 7.10 Storage media; 8.24 Use of cryptography |
+| mp.si.2 | Criptografía (removable media; disk encryption is checked by 90500) | 7.10 Storage media; 8.24 Use of cryptography |
 | mp.si.3 | Custodia | 7.10 Storage media |
 | mp.si.4 | Transporte | 7.9 Security of assets off-premises; 7.10 Storage media |
 | mp.si.5 | Borrado y destrucción | 7.14 Secure disposal or re-use of equipment; 7.10 |
@@ -142,14 +143,16 @@ ISO controls; the most representative is listed first.
   first scan or when that check's result changes, never a full snapshot, so
   results will be sparse and inconsistent depending on the time range. This
   is also why those panels were removed from the main `ens_dashboard.ndjson`.
-- Detection rules: `rule.groups: ISO27001_8.24` (or `ISO27001_5.*`,
-  `ISO27001_8.*` wildcards for a whole family) — these query `wazuh-alerts-*`
-  safely, since rule-triggered alerts are indexed normally, not subject to
-  the SCA check-event sparsity issue above.
+- Detection alerts: filter by `rule.id`, using the IDs mapped to the ISO
+  control in `rules/ens_rule_map.json` (field `iso27001`) — `wazuh-alerts-*`
+  is fine here, since rule-triggered alerts are indexed normally. Only the
+  additive ENS rules also carry `rule.groups: ISO27001_<control>`.
 
 ## Maintenance
 
-When adding a new SCA check or detection rule, tag it with both `ens` /
-`ENS_<control>` **and** `iso_27001` / `ISO27001_<control>`, using this table
-to pick the equivalent. If CCN-CERT's own CCN-STIC-825 mapping becomes
+When adding a new SCA check, tag it with both `ens` **and** `iso_27001`; when
+mapping a Wazuh rule, add both `ens` and `iso27001` to its entry in
+`rules/ens_rule_map.json`; an additive rule in `rules/ens_detection_rules.xml`
+needs `ENS_<control>` **and** `ISO27001_<control>` groups. Use this table to
+pick the equivalent. If CCN-CERT's own CCN-STIC-825 mapping becomes
 accessible, prefer it over the values here and update this file accordingly.

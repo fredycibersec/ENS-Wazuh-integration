@@ -24,4 +24,4 @@ jobs:
       - name: Install PyYAML
         run: python -m pip install --disable-pip-version-check pyyaml
       - name: Run tests/validate_sca.py
-        run: python tests/validate_sca.py sca/*.yml
+        run: python tests/validate_sca.py --check-duplicates sca/*.yml
