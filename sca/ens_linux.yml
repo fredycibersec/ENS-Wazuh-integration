@@ -31,7 +31,7 @@ checks:
 
   # op.acc.1 — Identificación
 
-  - id: 30001
+  - id: 90001
     title: "Ensure SSH root login is disabled [op.acc.1] [Básico]"
     description: "The root account should not be allowed to login directly via SSH."
     rationale: "Direct root login bypasses individual accountability. ENS op.acc.1 requires proper user identification."
@@ -44,7 +44,7 @@ checks:
     rules:
       - 'f:$sshd_config -> r:^\s*PermitRootLogin\s+no'
 
-  - id: 30002
+  - id: 90002
     title: "Ensure no duplicate UIDs exist [op.acc.1] [Básico]"
     description: "All UIDs assigned in /etc/passwd must be unique."
     rationale: "Duplicate UIDs make individual user identification impossible and can allow privilege escalation."
@@ -57,7 +57,7 @@ checks:
     rules:
       - 'c:awk -F: "seen[$3]++{print $1}" /etc/passwd -> r:\w'
 
-  - id: 30003
+  - id: 90003
     title: "Ensure no duplicate usernames exist [op.acc.1] [Básico]"
     description: "All usernames in /etc/passwd must be unique."
     rationale: "Duplicate usernames cause authentication ambiguity and access control bypass."
@@ -70,7 +70,7 @@ checks:
     rules:
       - 'c:awk -F: "seen[$1]++{print $1}" /etc/passwd -> r:\w'
 
-  - id: 30004
+  - id: 90004
     title: "Ensure default system accounts are non-login [op.acc.1] [Básico]"
     description: "System accounts (UID < 1000) should not have a valid login shell."
     rationale: "Service accounts should not be usable for interactive login."
@@ -83,7 +83,7 @@ checks:
     rules:
       - 'c:awk -F: "($3 < 1000 && $1 != \"root\" && $7 !~ /nologin|false/) {print $1}" /etc/passwd -> r:\w'
 
-  - id: 30005
+  - id: 90005
     title: "Ensure /etc/shadow permissions are 640 or more restrictive [op.acc.1] [Básico]"
     description: "The /etc/shadow file must be owned by root and not world-readable."
     rationale: "Password hashes in /etc/shadow must be accessible only to root. World-readable permissions allow offline password cracking."
@@ -96,7 +96,7 @@ checks:
     rules:
       - 'c:stat -c "%a %U" /etc/shadow -> r:^(640|600|000) root'
 
-  - id: 30006
+  - id: 90006
     title: "Ensure /etc/passwd permissions are 644 [op.acc.1] [Básico]"
     description: "The /etc/passwd file must be owned by root with permissions 644."
     rationale: "World-writable /etc/passwd allows any user to modify accounts or create privileged accounts."
@@ -111,7 +111,7 @@ checks:
 
   # op.acc.6 — Mecanismo de autenticación: contraseñas (R1)
 
-  - id: 30010
+  - id: 90010
     title: "Ensure password minimum length is 12 or more [op.acc.6] [Básico]"
     description: "Password minimum length must be at least 12 characters."
     rationale: "Short passwords are vulnerable to brute force. ENS op.acc.6 (R1, passwords) requires robust passwords."
@@ -124,7 +124,7 @@ checks:
     rules:
       - 'f:$login_defs -> r:^[[:space:]]*PASS_MIN_LEN[[:space:]]+(1[2-9]|[2-9][0-9]|[0-9][0-9][0-9][0-9]*)'
 
-  - id: 30011
+  - id: 90011
     title: "Ensure password maximum age is 90 days or less [op.acc.6] [Básico]"
     description: "Passwords must expire within 90 days."
     rationale: "Regular password rotation limits exposure time of compromised credentials."
@@ -137,7 +137,7 @@ checks:
     rules:
       - 'f:$login_defs -> r:^\s*PASS_MAX_DAYS\s+([1-8]\d|90)\s*$'
 
-  - id: 30012
+  - id: 90012
     title: "Ensure password minimum age is 1 day or more [op.acc.6] [Básico]"
     description: "Minimum days between password changes must be at least 1."
     rationale: "Prevents users from cycling through passwords to reuse old ones immediately."
@@ -150,7 +150,7 @@ checks:
     rules:
       - 'f:$login_defs -> r:^\s*PASS_MIN_DAYS\s+[1-9]'
 
-  - id: 30013
+  - id: 90013
     title: "Ensure password expiry warning is 7 days or more [op.acc.6] [Básico]"
     description: "Users must receive a warning at least 7 days before password expiry."
     rationale: "Advance warning prevents unexpected access loss."
@@ -163,7 +163,7 @@ checks:
     rules:
       - 'f:$login_defs -> r:^[[:space:]]*PASS_WARN_AGE[[:space:]]+([7-9]|[0-9][0-9][0-9]*)'
 
-  - id: 30014
+  - id: 90014
     title: "Ensure password complexity is enforced via pam_pwquality [op.acc.6] [Básico]"
     description: "pam_pwquality must be configured with a minimum length of 12 and at least 3 character classes."
     rationale: "login.defs PASS_MIN_LEN is ignored by PAM on modern distributions. pam_pwquality is the effective enforcement mechanism for ENS op.acc.6 password requirements."
@@ -180,7 +180,7 @@ checks:
 
   # op.acc.3 — Segregación de funciones
 
-  - id: 30020
+  - id: 90020
     title: "Ensure sudo is installed [op.acc.3] [Medio]"
     description: "sudo must be installed to enforce least privilege access."
     rationale: "ENS op.acc.3 requires segregation of duties. sudo enables controlled privilege escalation."
@@ -193,7 +193,7 @@ checks:
     rules:
       - 'c:sudo -V -> r:Sudo version'
 
-  - id: 30021
+  - id: 90021
     title: "Ensure NOPASSWD is not configured for sensitive commands [op.acc.3] [Medio]"
     description: "The NOPASSWD directive should not be present in sudoers."
     rationale: "NOPASSWD allows privilege escalation without authentication, violating the segregation requirement."
@@ -207,7 +207,7 @@ checks:
       - 'f:/etc/sudoers -> r:NOPASSWD'
       - 'd:/etc/sudoers.d -> r:NOPASSWD'
 
-  - id: 30022
+  - id: 90022
     title: "Ensure default umask is 027 or more restrictive [op.acc.3] [Medio]"
     description: "The default file creation mask must be 027 or more restrictive (e.g. 077)."
     rationale: "A permissive umask (e.g. 022) creates files readable by all users. ENS op.acc.3 requires that access to resources is granted with least privilege."
@@ -224,7 +224,7 @@ checks:
 
   # op.acc.6 — Mecanismo de autenticación (usuarios de la organización)
 
-  - id: 30030
+  - id: 90030
     title: "Ensure SSH MaxAuthTries is 4 or less [op.acc.6] [Básico]"
     description: "SSH authentication attempts must be limited."
     rationale: "Limiting retries protects against brute force attacks on SSH."
@@ -237,7 +237,7 @@ checks:
     rules:
       - 'f:$sshd_config -> r:^\s*MaxAuthTries\s+[1-4]\s*$'
 
-  - id: 30031
+  - id: 90031
     title: "Ensure SSH idle timeout is configured [op.acc.6] [Básico]"
     description: "SSH sessions must time out after inactivity."
     rationale: "Unattended SSH sessions are a significant security risk."
@@ -251,7 +251,7 @@ checks:
       - 'f:$sshd_config -> r:^\s*ClientAliveInterval\s+[1-9]'
       - 'f:$sshd_config -> r:^\s*ClientAliveCountMax\s+[0-3]'
 
-  - id: 30032
+  - id: 90032
     title: "Ensure SSH PermitEmptyPasswords is disabled [op.acc.6] [Básico]"
     description: "SSH must not allow authentication with empty passwords."
     rationale: "Empty passwords provide no security whatsoever."
@@ -264,7 +264,7 @@ checks:
     rules:
       - 'f:$sshd_config -> r:^\s*PermitEmptyPasswords\s+no'
 
-  - id: 30033
+  - id: 90033
     title: "Ensure SSH HostbasedAuthentication is disabled [op.acc.6] [Básico]"
     description: "Host-based authentication should be disabled."
     rationale: "Host-based auth relies on IP/hostname which can be spoofed."
@@ -277,7 +277,7 @@ checks:
     rules:
       - 'f:$sshd_config -> r:^\s*HostbasedAuthentication\s+no'
 
-  - id: 30034
+  - id: 90034
     title: "Ensure SSH login warning banner is configured [op.acc.6] [Básico]"
     description: "SSH must display a legal warning banner before authentication."
     rationale: "Legal notice is required for authorized-use-only systems."
@@ -290,7 +290,7 @@ checks:
     rules:
       - 'f:$sshd_config -> r:^\s*Banner\s+'
 
-  - id: 30035
+  - id: 90035
     title: "Ensure SSH uses strong key exchange algorithms [op.acc.6] [Medio]"
     description: "SSH must use only strong key exchange algorithms."
     rationale: "Weak key exchange can be exploited to compromise session keys."
@@ -305,7 +305,7 @@ checks:
 
   # op.acc.6 R9 — Acceso remoto
 
-  - id: 30040
+  - id: 90040
     title: "Ensure SSH AllowTcpForwarding is disabled [op.acc.6] [Básico]"
     description: "TCP forwarding through SSH should be disabled."
     rationale: "TCP forwarding can bypass network controls and expose internal services."
@@ -318,7 +318,7 @@ checks:
     rules:
       - 'f:$sshd_config -> r:^\s*AllowTcpForwarding\s+no'
 
-  - id: 30041
+  - id: 90041
     title: "Ensure SSH X11Forwarding is disabled [op.acc.6] [Básico]"
     description: "X11 forwarding via SSH should be disabled."
     rationale: "X11 forwarding exposes the local display to injection risks."
@@ -331,7 +331,7 @@ checks:
     rules:
       - 'f:$sshd_config -> r:^\s*X11Forwarding\s+no'
 
-  - id: 30042
+  - id: 90042
     title: "Ensure SSH agent forwarding is disabled [op.acc.6] [Básico]"
     description: "SSH agent forwarding must be disabled on servers."
     rationale: "Agent forwarding allows the remote server to use the local SSH agent, meaning a compromised server can use your keys to authenticate elsewhere."
@@ -350,7 +350,7 @@ checks:
 
   # op.exp.2 — Configuración de seguridad
 
-  - id: 30100
+  - id: 90100
     title: "Ensure filesystem integrity checking tool is installed [op.exp.2] [Básico]"
     description: "AIDE or equivalent must be installed for file integrity monitoring."
     rationale: "ENS op.exp.2 requires configuration verification. Integrity tools detect unauthorized changes."
@@ -364,7 +364,7 @@ checks:
       - 'c:rpm -q aide -> r:^aide-'
       - 'c:dpkg -s aide -> r:Status: install ok'
 
-  - id: 30101
+  - id: 90101
     title: "Ensure ASLR is enabled [op.exp.2] [Básico]"
     description: "Address Space Layout Randomization must be enabled."
     rationale: "ASLR makes exploitation of memory vulnerabilities significantly harder."
@@ -377,7 +377,7 @@ checks:
     rules:
       - 'c:sysctl kernel.randomize_va_space -> r:kernel.randomize_va_space\s*=\s*2'
 
-  - id: 30102
+  - id: 90102
     title: "Ensure core dumps are restricted [op.exp.2] [Básico]"
     description: "Core dumps from SUID programs must be restricted."
     rationale: "Core dumps can expose sensitive data including passwords and cryptographic material."
@@ -390,7 +390,7 @@ checks:
     rules:
       - 'c:sysctl fs.suid_dumpable -> r:fs.suid_dumpable\s*=\s*0'
 
-  - id: 30103
+  - id: 90103
     title: "Ensure SELinux or AppArmor is active and enforcing [op.exp.2] [Medio]"
     description: "Mandatory Access Control must be enabled and in enforcing mode."
     rationale: "MAC limits the damage from compromised processes by enforcing least privilege at the kernel level."
@@ -405,7 +405,7 @@ checks:
       - 'c:sestatus -> r:Current mode:\s+enforcing'
       - 'c:apparmor_status -> r:apparmor module is loaded'
 
-  - id: 30104
+  - id: 90104
     title: "Ensure IP forwarding is disabled [op.exp.2] [Básico]"
     description: "IP forwarding should be disabled on non-router systems."
     rationale: "Enabling IP forwarding can turn the system into an unintended network relay."
@@ -418,7 +418,7 @@ checks:
     rules:
       - 'c:sysctl net.ipv4.ip_forward -> r:net.ipv4.ip_forward\s*=\s*0'
 
-  - id: 30105
+  - id: 90105
     title: "Ensure source routing is disabled [op.exp.2] [Básico]"
     description: "Source-routed packets should be rejected."
     rationale: "Source routing can be used to bypass firewalls and route traffic through attacker paths."
@@ -431,7 +431,7 @@ checks:
     rules:
       - 'c:sysctl net.ipv4.conf.all.accept_source_route -> r:net.ipv4.conf.all.accept_source_route\s*=\s*0'
 
-  - id: 30106
+  - id: 90106
     title: "Ensure /tmp is mounted with noexec, nosuid, and nodev [op.exp.2] [Básico]"
     description: "The /tmp filesystem must be mounted with noexec, nosuid, and nodev options."
     rationale: "Attackers commonly use /tmp to store and execute malicious binaries. noexec prevents execution, nosuid prevents privilege escalation via SUID binaries, nodev prevents device file creation."
@@ -446,7 +446,7 @@ checks:
       - 'f:/proc/mounts -> r:\s/tmp\s.*nosuid'
       - 'f:/proc/mounts -> r:\s/tmp\s.*nodev'
 
-  - id: 30107
+  - id: 90107
     title: "Ensure ptrace scope is restricted [op.exp.2] [Básico]"
     description: "The kernel.yama.ptrace_scope must be set to 1 or higher."
     rationale: "ptrace allows a process to inspect the memory of another. Restricting it to parent processes prevents local privilege escalation and memory extraction attacks."
@@ -459,7 +459,7 @@ checks:
     rules:
       - 'c:sysctl kernel.yama.ptrace_scope -> r:kernel.yama.ptrace_scope\s*=\s*[1-3]'
 
-  - id: 30108
+  - id: 90108
     title: "Ensure kernel log access is restricted to root [op.exp.2] [Medio]"
     description: "The kernel.dmesg_restrict parameter must be set to 1."
     rationale: "The kernel ring buffer (dmesg) can expose memory addresses and system internals useful for ASLR bypass. ENS op.exp.2 Medio requires hardened system configuration."
@@ -474,7 +474,7 @@ checks:
 
   # op.exp.6 — Protección frente a código dañino
 
-  - id: 30110
+  - id: 90110
     title: "Ensure antimalware software is installed [op.exp.6] [Básico]"
     description: "An antimalware or endpoint protection tool must be present."
     rationale: "ENS op.exp.6 explicitly requires protection against malicious code."
@@ -491,7 +491,7 @@ checks:
 
   # op.exp.8 — Registro de la actividad
 
-  - id: 30120
+  - id: 90120
     title: "Ensure auditd is installed [op.exp.8] [Básico]"
     description: "The auditd daemon must be installed for user activity logging."
     rationale: "ENS op.exp.8 requires logging of all user actions. auditd provides kernel-level audit."
@@ -505,7 +505,7 @@ checks:
       - 'c:rpm -q audit -> r:^audit-'
       - 'c:dpkg -s auditd -> r:Status: install ok'
 
-  - id: 30121
+  - id: 90121
     title: "Ensure auditd service is active [op.exp.8] [Básico]"
     description: "The auditd service must be running."
     rationale: "Logging is only effective if the service is actually running."
@@ -518,7 +518,7 @@ checks:
     rules:
       - 'c:systemctl is-active auditd -> r:^active'
 
-  - id: 30122
+  - id: 90122
     title: "Ensure audit log size is configured [op.exp.8] [Básico]"
     description: "Maximum audit log file size must be defined."
     rationale: "Unbounded log size can exhaust disk space or be used to evade audit."
@@ -531,7 +531,7 @@ checks:
     rules:
       - 'f:$audit_conf -> r:^\s*max_log_file\s*=\s*[1-9]'
 
-  - id: 30123
+  - id: 90123
     title: "Ensure audit logs are retained [op.exp.8] [Medio]"
     description: "Audit logs must be kept and not automatically deleted."
     rationale: "ENS op.exp.8 requires protection of activity logs. Deletion undermines forensic capability."
@@ -544,7 +544,7 @@ checks:
     rules:
       - 'f:$audit_conf -> r:^\s*max_log_file_action\s*=\s*keep_logs'
 
-  - id: 30124
+  - id: 90124
     title: "Ensure login and logout events are audited [op.exp.8] [Básico]"
     description: "User login and logout events must be captured."
     rationale: "Session tracking is fundamental for accountability and incident investigation."
@@ -557,7 +557,7 @@ checks:
     rules:
       - 'c:auditctl -l -> r:-w /var/log/lastlog -p wa'
 
-  - id: 30125
+  - id: 90125
     title: "Ensure sudo usage is audited [op.exp.8] [Medio]"
     description: "All sudo command executions must be logged."
     rationale: "Privileged command execution must be traceable for accountability."
@@ -570,7 +570,7 @@ checks:
     rules:
       - 'c:auditctl -l -> r:-w /usr/bin/sudo'
 
-  - id: 30126
+  - id: 90126
     title: "Ensure a time synchronization service is active [op.exp.8] [Medio]"
     description: "A time synchronization daemon (chronyd, ntpd, or systemd-timesyncd) must be installed and running."
     rationale: "Accurate timestamps are fundamental for audit log integrity and forensic correlation. ENS op.exp.8 requires reliable activity records."
@@ -587,7 +587,7 @@ checks:
 
   # op.exp.8 — Registro de la actividad (R3 retención, R4 control de acceso)
 
-  - id: 30130
+  - id: 90130
     title: "Ensure rsyslog is installed and active [op.exp.8] [Básico]"
     description: "A syslog service must be installed and running."
     rationale: "ENS op.exp.8 requires management and protection of system logs."
@@ -601,7 +601,7 @@ checks:
       - 'c:systemctl is-active rsyslog -> r:^active'
       - 'c:systemctl is-active syslog -> r:^active'
 
-  - id: 30131
+  - id: 90131
     title: "Ensure remote logging is configured [op.exp.8] [Medio]"
     description: "System logs should be forwarded to a remote log server."
     rationale: "Remote logging ensures logs survive local system compromise or failure."
@@ -619,7 +619,7 @@ checks:
   # op.mon — Monitorización del sistema
   ############################################################
 
-  - id: 30200
+  - id: 90200
     title: "Ensure Wazuh agent is installed and active [op.mon.1] [Básico]"
     description: "The Wazuh agent must be installed and running."
     rationale: "ENS op.mon.1 requires intrusion detection capabilities."
@@ -632,7 +632,7 @@ checks:
     rules:
       - 'c:systemctl is-active wazuh-agent -> r:^active'
 
-  - id: 30201
+  - id: 90201
     title: "Ensure host-based firewall is active [op.mon.1] [Básico]"
     description: "A host firewall must be enabled and running."
     rationale: "A local firewall provides perimeter control and reduces attack surface."
@@ -651,9 +651,9 @@ checks:
   ############################################################
   # mp.com — Protección de las comunicaciones
   ############################################################
-  # Check IDs keep their original ranges; 30320 is mp.s.4 and 30321–30325 are op.exp.2 (RD 311/2022, see #18).
+  # Check IDs keep the layout of the original 30xxx ranges (renumbered to 90xxx, see CHANGELOG); 90320 is mp.s.4 and 90321–90325 are op.exp.2 (RD 311/2022, see #18).
 
-  - id: 30300
+  - id: 90300
     title: "Ensure SSH uses strong ciphers [mp.com.2] [Medio]"
     description: "SSH must be configured to use only strong encryption ciphers."
     rationale: "Weak ciphers can be exploited to decrypt SSH sessions."
@@ -666,7 +666,7 @@ checks:
     rules:
       - 'f:$sshd_config -> r:^\s*Ciphers\s+'
 
-  - id: 30301
+  - id: 90301
     title: "Ensure SSH uses strong MACs [mp.com.2, mp.com.3] [Medio]"
     description: "SSH must use strong Message Authentication Codes."
     rationale: "Weak MACs can allow message tampering in SSH sessions."
@@ -679,7 +679,7 @@ checks:
     rules:
       - 'f:$sshd_config -> r:^\s*MACs\s+'
 
-  - id: 30310
+  - id: 90310
     title: "Ensure package GPG signature verification is enabled [mp.com.3] [Básico]"
     description: "The package manager must verify GPG signatures before installing packages."
     rationale: "ENS mp.com.3 requires authenticity and integrity of software."
@@ -693,7 +693,7 @@ checks:
       - 'f:/etc/yum.conf -> r:^\s*gpgcheck\s*=\s*1'
       - 'f:/etc/dnf/dnf.conf -> r:^\s*gpgcheck\s*=\s*1'
 
-  - id: 30320
+  - id: 90320
     title: "Ensure SYN flood protection is enabled [mp.s.4] [Medio]"
     description: "TCP SYN cookies must be enabled."
     rationale: "ENS mp.s.4 requires protection against denial of service. SYN cookies mitigate SYN flood attacks."
@@ -706,7 +706,7 @@ checks:
     rules:
       - 'c:sysctl net.ipv4.tcp_syncookies -> r:net.ipv4.tcp_syncookies\s*=\s*1'
 
-  - id: 30321
+  - id: 90321
     title: "Ensure ICMP redirects are not accepted [op.exp.2] [Básico]"
     description: "The system must not accept ICMP redirect messages."
     rationale: "ICMP redirects can route traffic through malicious paths."
@@ -719,7 +719,7 @@ checks:
     rules:
       - 'c:sysctl net.ipv4.conf.all.accept_redirects -> r:net.ipv4.conf.all.accept_redirects\s*=\s*0'
 
-  - id: 30322
+  - id: 90322
     title: "Ensure IPv6 router advertisements are not accepted [op.exp.2] [Básico]"
     description: "The system should not process IPv6 router advertisements."
     rationale: "Rogue router advertisements can redirect IPv6 traffic."
@@ -732,7 +732,7 @@ checks:
     rules:
       - 'c:sysctl net.ipv6.conf.all.accept_ra -> r:net.ipv6.conf.all.accept_ra\s*=\s*0'
 
-  - id: 30323
+  - id: 90323
     title: "Ensure reverse path filtering is enabled [op.exp.2] [Básico]"
     description: "Reverse path source validation must be enabled (rp_filter = 1)."
     rationale: "Reverse path filtering drops packets whose source address does not match the interface they arrived on, mitigating IP spoofing attacks."
@@ -745,7 +745,7 @@ checks:
     rules:
       - 'c:sysctl net.ipv4.conf.all.rp_filter -> r:net.ipv4.conf.all.rp_filter\s*=\s*1'
 
-  - id: 30324
+  - id: 90324
     title: "Ensure ICMP broadcast requests are ignored [op.exp.2] [Básico]"
     description: "The system must not respond to ICMP broadcast echo requests (Smurf amplification)."
     rationale: "Responding to broadcast ICMP requests can amplify DoS attacks. ENS op.exp.2 requires a minimal, secure-by-default configuration."
@@ -758,7 +758,7 @@ checks:
     rules:
       - 'c:sysctl net.ipv4.icmp_echo_ignore_broadcasts -> r:net.ipv4.icmp_echo_ignore_broadcasts\s*=\s*1'
 
-  - id: 30325
+  - id: 90325
     title: "Ensure bogus ICMP responses are logged [op.exp.2] [Básico]"
     description: "Martian packets (packets with impossible source addresses) must be logged."
     rationale: "Logging martian packets helps detect IP spoofing and network scanning attempts, supporting ENS op.exp.8 activity logging requirements."
@@ -775,7 +775,7 @@ checks:
   # mp.eq — Protección de los equipos
   ############################################################
 
-  - id: 30400
+  - id: 90400
     title: "Ensure shell timeout is configured [mp.eq.2] [Medio]"
     description: "Interactive shell sessions must time out after inactivity."
     rationale: "ENS mp.eq.2 requires workstation locking after a period of inactivity."
@@ -792,9 +792,9 @@ checks:
   ############################################################
   # mp.info — Protección de la información
   ############################################################
-  # Check IDs keep their original ranges; 30500 is mp.si.2 and 30510 is mp.info.6 (RD 311/2022, see #18).
+  # Check IDs keep the layout of the original 30xxx ranges (renumbered to 90xxx, see CHANGELOG); 90500 is mp.si.2 and 90510 is mp.info.6 (RD 311/2022, see #18).
 
-  - id: 30500
+  - id: 90500
     title: "Ensure disk encryption is in use [mp.si.2] [Medio]"
     description: "Sensitive data partitions should use LUKS encryption."
     rationale: "ENS mp.si.2 requires cryptographic protection of stored information (mp.eq.3 R1 for laptops at category ALTA)."
@@ -808,7 +808,7 @@ checks:
       - 'c:lsblk -o TYPE -> r:crypt'
       - 'c:dmsetup ls --target crypt -> r:\w'
 
-  - id: 30510
+  - id: 90510
     title: "Ensure a backup solution is installed [mp.info.6] [Básico]"
     description: "A backup tool must be present on the system."
     rationale: "ENS mp.info.6 requires regular backups to ensure recovery capability."
@@ -825,9 +825,9 @@ checks:
   ############################################################
   # mp.s — Protección de los servicios
   ############################################################
-  # Check IDs keep their original ranges; 30600–30602 are op.exp.2 (RD 311/2022, see #18).
+  # Check IDs keep the layout of the original 30xxx ranges (renumbered to 90xxx, see CHANGELOG); 90600–90602 are op.exp.2 (RD 311/2022, see #18).
 
-  - id: 30600
+  - id: 90600
     title: "Ensure Telnet is not installed [op.exp.2] [Básico]"
     description: "The telnet client and server must not be installed."
     rationale: "Telnet transmits data in cleartext including credentials. It must not be used."
@@ -841,7 +841,7 @@ checks:
       - 'c:rpm -q telnet -> r:^telnet-'
       - 'c:dpkg -s telnet -> r:Status: install ok installed'
 
-  - id: 30601
+  - id: 90601
     title: "Ensure rsh, rlogin, and rexec are not installed [op.exp.2] [Básico]"
     description: "Legacy r-commands must not be installed."
     rationale: "r-commands use cleartext and host-based authentication, both insecure."
@@ -855,7 +855,7 @@ checks:
       - 'c:dpkg -s rsh-client -> r:Status: install ok installed'
       - 'c:rpm -q rsh -> r:^rsh-'
 
-  - id: 30602
+  - id: 90602
     title: "Ensure FTP server is not installed [op.exp.2] [Básico]"
     description: "FTP server software (vsftpd, proftpd) must not be installed."
     rationale: "FTP transmits credentials and data in cleartext. ENS op.exp.2 requires that only secure, necessary services are available."
@@ -875,7 +875,7 @@ checks:
   # op.exp.4 — Mantenimiento y actualizaciones de seguridad (formerly tagged mp.sw.2)
   ############################################################
 
-  - id: 30700
+  - id: 90700
     title: "Ensure automatic security updates are configured [op.exp.4] [Básico]"
     description: "The system should apply security updates automatically."
     rationale: "ENS op.exp.4 requires security updates to be applied."

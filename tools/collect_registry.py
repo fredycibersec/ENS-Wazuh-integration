@@ -36,63 +36,63 @@ REGISTRY_QUERIES = [
     # requirements
     ("ProductName",
      "HKLM", r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "ProductName"),
-    # 31010
+    # 91010 (remote: 92010)
     ("MinimumPasswordLength",
      "HKLM", r"SYSTEM\CurrentControlSet\Services\Netlogon\Parameters", "MinimumPasswordLength"),
-    # 31011
+    # 91011 (remote: 92011)
     ("MaximumPasswordAge",
      "HKLM", r"SYSTEM\CurrentControlSet\Services\Netlogon\Parameters", "MaximumPasswordAge"),
-    # 31030
+    # 91030 (remote: 92030)
     ("LockoutBadCount",
      "HKLM", r"SYSTEM\CurrentControlSet\Services\Netlogon\Parameters", "LockoutBadCount"),
-    # 31031
+    # 91031 (remote: 92031)
     ("EnableFirewall.Domain",
      "HKLM", r"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\DomainProfile", "EnableFirewall"),
     ("EnableFirewall.Standard",
      "HKLM", r"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile", "EnableFirewall"),
     ("EnableFirewall.Public",
      "HKLM", r"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile", "EnableFirewall"),
-    # 31100
+    # 91100 (remote: 92100)
     ("DisableAntiSpyware",
      "HKLM", r"SOFTWARE\Microsoft\Windows Defender", "DisableAntiSpyware"),
-    # 31101
+    # 91101 (remote: 92101)
     ("DisableRealtimeMonitoring",
      "HKLM", r"SOFTWARE\Microsoft\Windows Defender\Real-Time Protection", "DisableRealtimeMonitoring"),
-    # 31120
+    # 91120 (remote: 92120)
     ("EventLog.Security.Start",
      "HKLM", r"SYSTEM\CurrentControlSet\Services\EventLog\Security", "Start"),
-    # 31400 — HKCU is user-specific; WinRM runs as the authenticated user
+    # 91400 (remote: 92400) — HKCU is user-specific; WinRM runs as the authenticated user
     ("ScreenSaveTimeOut",
      "HKCU", r"Control Panel\Desktop", "ScreenSaveTimeOut"),
-    # 31700
+    # 91700 (remote: 92700)
     ("AUOptions",
      "HKLM", r"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update", "AUOptions"),
 
-    # 31032 - NLA for RDP
+    # 91032 (remote: 92032) - NLA for RDP
     ("RDP.UserAuthentication",
      "HKLM", r"SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp", "UserAuthentication"),
-    # 31033 - WDigest disabled
+    # 91033 (remote: 92033) - WDigest disabled
     ("WDigest.UseLogonCredential",
      "HKLM", r"SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest", "UseLogonCredential"),
-    # 31034 - UAC consent level
+    # 91034 (remote: 92034) - UAC consent level
     ("UAC.ConsentPromptBehaviorAdmin",
      "HKLM", r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "ConsentPromptBehaviorAdmin"),
-    # 31102 - SMBv1 disabled
+    # 91102 (remote: 92102) - SMBv1 disabled
     ("LanmanServer.SMB1",
      "HKLM", r"SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "SMB1"),
-    # 31121 - PowerShell Script Block Logging
+    # 91121 (remote: 92121) - PowerShell Script Block Logging
     ("PowerShell.ScriptBlockLogging",
      "HKLM", r"SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging", "EnableScriptBlockLogging"),
-    # 31035 - LSASS Protected Process Light (Medio)
+    # 91035 (remote: 92035) - LSASS Protected Process Light (Medio)
     ("LSA.RunAsPPL",
      "HKLM", r"SYSTEM\CurrentControlSet\Control\Lsa", "RunAsPPL"),
-    # 31036 - Virtualization Based Security / Credential Guard (Medio)
+    # 91036 (remote: 92036) - Virtualization Based Security / Credential Guard (Medio)
     ("DeviceGuard.EnableVBS",
      "HKLM", r"SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity"),
-    # 31302 - RDP minimum encryption level (Medio)
+    # 91302 (remote: 92302) - RDP minimum encryption level (Medio)
     ("RDP.MinEncryptionLevel",
      "HKLM", r"SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp", "MinEncryptionLevel"),
-    # 31200 - Windows Time service sync type
+    # 91200 (remote: 92200) - Windows Time service sync type
     ("W32Time.Type",
      "HKLM", r"SYSTEM\CurrentControlSet\Services\W32Time\Parameters", "Type"),
 ]
