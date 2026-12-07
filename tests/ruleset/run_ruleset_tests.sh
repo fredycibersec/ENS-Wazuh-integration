@@ -6,6 +6,8 @@
 #   1. Rules: every case in cases.json goes through wazuh-logtest with the stock
 #      ruleset and with rules/ens_detection_rules.xml added; compare.py fails on
 #      any change that is not a declared ENS detection.
+#      It also checks rules/ens_rule_map.json against the container's ruleset
+#      (every mapped stock rule exists, same level and description).
 #   2. SCA: loads the ENS policies the way install.sh does and fails if Wazuh
 #      rejects any policy for duplicated check IDs (a rejected policy is never
 #      scanned).
@@ -75,6 +77,11 @@ wexec "${PY}" /tmp/ens-tests/logtest_client.py /tmp/ens-tests/cases.json > "${OU
 
 rules_rc=0
 python3 "${HERE}/compare.py" "${HERE}/cases.json" "${OUT}/baseline.json" "${OUT}/ens.json" || rules_rc=$?
+
+echo
+echo "▶ rules/ens_rule_map.json against this Wazuh's own ruleset"
+docker cp "${NAME}:/var/ossec/ruleset/rules" "${OUT}/wazuh-rules"
+python3 "${REPO}/tools/ens_rule_map.py" --check --ruleset "${OUT}/wazuh-rules" || rules_rc=1
 
 echo
 echo "▶ SCA — loading the ENS policies as install.sh does"
