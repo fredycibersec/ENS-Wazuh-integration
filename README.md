@@ -55,6 +55,14 @@ ENS covers three control families: **[org]** Organizational, **[op]** Operationa
 
 ---
 
+## Optional operational modules
+
+Beyond SCA and the base rules, [`modules/`](modules/README.md) holds independent add-ons for controls that
+need state, an external source or the SIEM's own configuration:
+- **software-changes**: alert on software installed or removed, not on updates (op.exp.1/op.exp.5).
+- **eol-software**: end-of-life OS and software detection (op.exp.4).
+- **access-control**: default-password audit and read-only dashboard users (op.acc.3–op.acc.6).
+
 ## Supported versions
 
 - **Wazuh**: 4.4 or later (4.7+ recommended). Not compatible with Wazuh 5.x: see the
